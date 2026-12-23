@@ -2,7 +2,9 @@
 
 一个**单文件**的 3D 物理教学实验室。`index.html` 里装着 9 个可切换的物理模型，全部由真实的数值积分 / 解析解驱动，没有后端、没有构建步骤、没有外部图片资源。
 
-打开 `index.html` 就能用（首次打开需联网从 CDN 加载 Three.js 与字体）。
+**在线直接玩**：<https://xingchengshuo.github.io/3d-physics-lab/>（GitHub Pages，手机/平板也能开）
+
+本地打开 `index.html` 也能用（首次打开需联网从 CDN 加载 Three.js 与字体）。
 
 ## 模型清单
 
@@ -45,7 +47,7 @@ python3 -m http.server 8000
 # 然后打开 http://localhost:8000
 ```
 
-想在线访问，可在仓库 Settings → Pages 里选择 `main` 分支根目录，即可得到 `https://xingchengshuo.github.io/3d-physics-lab/`。
+在线版已启用 GitHub Pages（`main` 分支根目录自动发布）：<https://xingchengshuo.github.io/3d-physics-lab/>
 
 ## 技术
 
