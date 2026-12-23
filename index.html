@@ -1,0 +1,2687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D 物理实验室 · 8 个可交互模型</title>
+<link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#070b0f;
+  --line:rgba(255,255,255,.075);
+  --line-soft:rgba(255,255,255,.05);
+  --txt:#e9eff4;
+  --dim:#8b9caa;
+  --dim2:#657785;
+  --accent:#5eead4;
+  --warm:#f8a978;
+  --bad:#ff7b72;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh;color:var(--txt);
+  font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(1100px 620px at 8% -8%, rgba(94,234,212,.11), transparent 62%),
+    radial-gradient(880px 560px at 98% -4%, rgba(96,165,250,.09), transparent 58%),
+    radial-gradient(700px 500px at 60% 110%, rgba(248,169,120,.05), transparent 60%),
+    var(--bg);
+}
+.wrap{max-width:1400px;margin:0 auto;padding:18px 16px 40px}
+
+/* ---------- 顶栏 ---------- */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:2px 2px 14px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{
+  width:34px;height:34px;border-radius:11px;flex:none;position:relative;
+  background:linear-gradient(155deg,rgba(94,234,212,.9),rgba(56,189,178,.25));
+  box-shadow:0 0 0 1px rgba(94,234,212,.35), 0 10px 26px -10px rgba(94,234,212,.75);
+}
+.logo::after{content:"";position:absolute;inset:6px 6px 9px 6px;border-radius:0 0 6px 6px;background:rgba(7,11,15,.72)}
+.logo::before{content:"";position:absolute;left:11px;right:11px;top:5px;height:6px;border-radius:3px;background:rgba(7,11,15,.55)}
+h1{margin:0;font-size:18.5px;font-weight:700;letter-spacing:.01em}
+.brand p{margin:3px 0 0;font-size:11.5px;color:var(--dim2);letter-spacing:.05em}
+.hud{display:flex;align-items:center;gap:12px;font-size:11px;color:var(--dim2);flex-wrap:wrap}
+.hud b{font-family:var(--mono);color:#cfe0ea;font-weight:600}
+.hud .sep{width:1px;height:12px;background:var(--line)}
+
+/* ---------- 实验选择 ---------- */
+.expbar{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 14px;scrollbar-width:none}
+.expbar::-webkit-scrollbar{display:none}
+.expbtn{
+  flex:none;font:inherit;cursor:pointer;padding:8px 12px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(255,255,255,.02);transition:.16s;
+  text-align:left;line-height:1.32;color:var(--dim);
+}
+.expbtn b{display:block;font-size:12.5px;font-weight:500;color:#cfdde6;white-space:nowrap}
+.expbtn s{display:block;text-decoration:none;font-size:9.5px;letter-spacing:.05em;color:var(--dim2);margin-top:3px;font-family:var(--mono);white-space:nowrap}
+.expbtn:hover{border-color:rgba(255,255,255,.18)}
+.expbtn.on{background:rgba(94,234,212,.13);border-color:rgba(94,234,212,.45);box-shadow:0 0 0 1px rgba(94,234,212,.12) inset}
+.expbtn.on b{color:#dbfff9}
+.expbtn.on s{color:rgba(94,234,212,.8)}
+
+/* ---------- 布局 ---------- */
+.grid{display:grid;grid-template-columns:minmax(0,1.46fr) minmax(318px,.84fr);gap:14px;align-items:start}
+.card{
+  position:relative;border-radius:20px;border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+  overflow:hidden;
+}
+.card::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(120% 80% at 50% -20%,rgba(255,255,255,.05),transparent 60%)}
+.card-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px 0;position:relative;z-index:2}
+.card-hd h2{margin:0;font-size:12px;font-weight:500;letter-spacing:.1em;color:var(--dim)}
+.tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--accent);opacity:.8;white-space:nowrap}
+
+/* ---------- 3D 舞台 ---------- */
+.stage{display:flex;flex-direction:column;min-height:556px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip{
+  font:inherit;font-size:11px;color:var(--dim);cursor:pointer;padding:4px 9px;border-radius:8px;
+  border:1px solid var(--line);background:rgba(255,255,255,.02);transition:.16s;user-select:none;
+}
+.chip:hover{color:#dbe7ee;border-color:rgba(255,255,255,.16)}
+.chip.on{color:#062a26;background:rgba(94,234,212,.86);border-color:rgba(94,234,212,.9);font-weight:500}
+#viewport{position:relative;flex:1;min-height:416px;margin:6px 6px 0;border-radius:14px;overflow:hidden}
+#c3d{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.labhost{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{
+  position:absolute;transform:translate(-50%,-50%);white-space:nowrap;
+  font-family:var(--mono);font-size:10px;line-height:1;padding:3.5px 6px;border-radius:7px;
+  background:rgba(8,13,17,.78);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(6px);
+}
+.lab.c{color:var(--warm);border-color:rgba(248,169,120,.4)}
+.lab.r{color:#93d6cc;border-color:rgba(94,234,212,.18);background:rgba(6,11,15,.82);font-size:9.5px;padding:2px 5px;border-radius:5px}
+.lab.g{color:#a8c6d8;border-color:rgba(255,255,255,.12);font-size:9.5px;padding:2px 5px}
+.lab.w{color:var(--accent);border-color:rgba(94,234,212,.3)}
+.lab.bad{color:var(--bad);border-color:rgba(255,123,114,.4)}
+#loadhint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;color:var(--dim2);letter-spacing:.06em;text-align:center;line-height:1.8}
+.stage-ft{display:flex;justify-content:space-between;gap:12px;padding:9px 18px 13px;font-size:10.5px;color:var(--dim2);position:relative;z-index:2}
+.stage-ft b{color:var(--dim);font-weight:400}
+
+/* ---------- 面板 ---------- */
+.panel{display:flex;flex-direction:column;padding-bottom:14px}
+.panel-body{padding:11px 17px 0;position:relative;z-index:2}
+.ctrlrow{display:flex;gap:7px;align-items:center;margin-bottom:13px;flex-wrap:wrap}
+.mini{
+  font:inherit;font-size:11px;color:#cfe0ea;cursor:pointer;padding:6px 10px;border-radius:9px;
+  border:1px solid var(--line);background:rgba(255,255,255,.03);transition:.16s;
+}
+.mini:hover{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.06)}
+.mini.on{color:#062a26;background:rgba(94,234,212,.85);border-color:rgba(94,234,212,.9)}
+.field{margin-bottom:12px}
+.field .row{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:7px;gap:8px}
+.field label{font-size:11.5px;color:var(--dim)}
+.field .val{font-family:var(--mono);font-size:16px;font-weight:600;color:#f2f8fc;white-space:nowrap}
+.field .val i{font-style:normal;font-size:10px;color:var(--dim2);margin-left:2px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-runnable-track{
+  height:5px;border-radius:99px;
+  background:linear-gradient(90deg,rgba(94,234,212,.95) 0%,rgba(94,234,212,.95) calc(var(--p,0) * 1%),rgba(255,255,255,.11) calc(var(--p,0) * 1%),rgba(255,255,255,.11) 100%);
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:15px;height:15px;border-radius:50%;margin-top:-5px;
+  background:#f4fdfa;border:1px solid rgba(94,234,212,.9);box-shadow:0 0 0 4px rgba(94,234,212,.13),0 3px 8px rgba(0,0,0,.45);
+}
+input[type=range]::-moz-range-track{height:5px;border-radius:99px;background:rgba(255,255,255,.11)}
+input[type=range]::-moz-range-progress{height:5px;border-radius:99px;background:rgba(94,234,212,.95)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:none;border-radius:50%;background:#f4fdfa}
+.rows{display:grid;gap:1px;background:var(--line-soft);border-radius:12px;overflow:hidden;border:1px solid var(--line-soft);margin-top:4px}
+.rows .r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;background:rgba(10,15,20,.5)}
+.rows .r span{font-size:11px;color:var(--dim)}
+.rows .r b{font-family:var(--mono);font-size:12px;font-weight:500;color:#dceaf2}
+.rows .r b i{font-style:normal;font-size:9.5px;color:var(--dim2);margin-left:2px}
+.rows .r b.good{color:var(--accent)}
+.rows .r b.warn{color:var(--warm)}
+.rows .r b.bad{color:var(--bad)}
+
+/* ---------- 图表 ---------- */
+.charts{grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+.chart{display:flex;flex-direction:column;min-height:272px}
+.chart .cvwrap{position:relative;height:200px;margin:2px 10px 0;z-index:2}
+.chart canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.note{padding:0 16px 12px;font-size:10.5px;color:var(--dim2);line-height:1.65;position:relative;z-index:2;margin:0}
+.note b{color:var(--dim);font-weight:500}
+
+/* ---------- 知识区 ---------- */
+.learn{grid-column:1 / -1}
+.idx{display:grid;gap:1px;background:var(--line-soft);border-radius:10px;overflow:hidden}
+.idx button{display:grid;grid-template-columns:28px 104px 92px 1fr;gap:10px;align-items:center;
+  text-align:left;font:inherit;cursor:pointer;border:0;background:rgba(10,15,20,.55);padding:9px 12px;transition:.15s;color:#dceaf2}
+.idx button:hover{background:rgba(94,234,212,.08)}
+.idx button.on{background:rgba(94,234,212,.1)}
+.idx button i{font-family:var(--mono);font-style:normal;font-size:10px;color:var(--dim2)}
+.idx button b{font-size:12px;font-weight:500;white-space:nowrap}
+.idx button s{text-decoration:none;font-size:10px;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idx button em{font-style:normal;font-family:var(--mono);font-size:10.5px;color:#9db6c4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idx button em sub,.idx button em sup{font-size:8px}
+.learn .body{padding:14px 20px 18px;position:relative;z-index:2}
+.formula{
+  display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;
+  margin:0 0 14px;padding:13px;border-radius:12px;background:rgba(94,234,212,.045);border:1px solid rgba(94,234,212,.14);
+  font-size:14px;color:#e2f2f9;
+}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 3px;font-size:12px;line-height:1.4}
+.frac>span:first-child{padding:0 6px 3px;border-bottom:1px solid rgba(255,255,255,.3)}
+.frac>span:last-child{padding:3px 6px 0}
+sub{font-size:.72em}
+.prose{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px 26px}
+.prose h3{margin:0 0 6px;font-size:12.5px;font-weight:500;color:#e8f3f8;display:flex;align-items:center;gap:7px}
+.prose h3::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);flex:none;box-shadow:0 0 8px var(--accent)}
+.prose p{margin:0;font-size:12px;line-height:1.85;color:#a9bac6}
+.prose p+p{margin-top:6px}
+.kv{font-family:var(--mono);color:#d7e8f1;background:rgba(94,234,212,.08);padding:1px 5px;border-radius:5px;font-size:11px}
+
+@media (max-width:980px){
+  .expbar{flex-wrap:wrap;overflow-x:visible;gap:6px}
+  .expbtn{flex:1 1 44%;min-width:0;padding:6px 10px;display:flex;align-items:baseline;gap:7px}
+  .expbtn b{display:inline;white-space:nowrap;font-size:11.5px}
+  .expbtn s{display:none}
+  .expbtn.on b{color:#eafcf8}
+  .idx button{grid-template-columns:24px 1fr;gap:3px 8px;padding:10px 12px}
+  .idx button s{display:none}
+  .idx button em{grid-column:2;white-space:normal;font-size:10px;line-height:1.55}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .stage{min-height:470px}
+  #viewport{min-height:360px}
+  .wrap{padding:12px 11px 30px}
+  h1{font-size:17px}
+}
+@media (max-width:520px){
+  .top{padding-bottom:8px}
+  .hud{font-size:10px;gap:8px}
+  .hud span:nth-last-child(2),.hud span:last-child{display:none}
+  .logo{width:28px;height:28px;border-radius:9px}
+  h1{font-size:16.5px}
+  .brand p{font-size:10.5px}
+  .field .val{font-size:15px}
+  .stage-ft{font-size:9.5px}
+  .expbtn{padding:7px 10px}
+  .expbtn b{font-size:11.5px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <h1>3D 物理实验室</h1>
+        <p id="subTitle">8 个可交互模型 · 力学 · 光学之外的经典场景</p>
+      </div>
+    </div>
+    <div class="hud">
+      <span>模型 <b id="expCounter">01 / 08</b></span>
+      <span class="sep"></span>
+      <span>g = <b>9.8</b> m/s²</span>
+      <span class="sep"></span>
+      <span>实时数值模拟</span>
+    </div>
+  </header>
+
+  <div class="expbar" id="expbar"></div>
+
+  <main class="grid">
+
+    <section class="card stage">
+      <div class="card-hd">
+        <h2 id="sceneTitle">3D 场景</h2>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div id="viewport">
+        <canvas id="c3d"></canvas>
+        <div id="loadhint">正在加载 3D 引擎…</div>
+      </div>
+      <div class="stage-ft">
+        <span id="stageHint">拖动旋转 · 滚轮缩放</span>
+        <span>橙色 = 关键量 · 青色 = 运动/液面</span>
+      </div>
+    </section>
+
+    <aside class="card panel">
+      <div class="card-hd"><h2>实验控制</h2><span class="tag" id="expTag"></span></div>
+      <div class="panel-body" id="panelBody"></div>
+    </aside>
+
+    <div class="charts" id="chartBox"></div>
+
+    <section class="card learn">
+      <div class="card-hd"><h2>原理与要点</h2><span class="tag" id="learnTag">MODEL</span></div>
+      <div class="body" id="learnBody"></div>
+    </section>
+
+    <section class="card learn">
+      <div class="card-hd"><h2>全部模型 · 核心公式速查</h2><span class="tag" id="idxTag">INDEX</span></div>
+      <div class="body"><div class="idx" id="idxBody"></div></div>
+    </section>
+
+  </main>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://fastly.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const G = 9.8;
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const fmt = (v, d) => (Math.abs(v) >= 1000 ? v.toFixed(0) : v.toFixed(d === undefined ? 2 : d));
+
+function show3DFail(msg){
+  window.__fail3D = true;
+  const h = $('loadhint');
+  if (h){ h.style.display = 'block'; h.innerHTML = msg; }
+}
+
+/* ============================================================
+   一、3D 基础设施
+   ============================================================ */
+const canvas = $('c3d');
+const viewport = $('viewport');
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+} catch (e) {
+  renderer = null;
+}
+if (!renderer){
+  show3DFail('当前环境不支持 WebGL<br><span style="font-size:11px;opacity:.7">下方数值与曲线仍可正常使用</span>');
+}
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(34, 1.2, 0.02, 3000);
+camera.position.set(20, 22, 36);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 10, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.085;
+controls.enablePan = false;
+controls.rotateSpeed = 0.8;
+controls.autoRotateSpeed = 0.9;
+
+if (renderer){
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.02;
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
+  } catch (e) { /* 无环境贴图也能看 */ }
+}
+
+scene.add(new THREE.HemisphereLight(0x9ecbe8, 0x0a1116, 0.85));
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.3);
+keyLight.position.set(18, 30, 24);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x7fe6d8, 1.1);
+rimLight.position.set(-22, 14, -18);
+scene.add(rimLight);
+const fillLight = new THREE.DirectionalLight(0xffd9b8, 0.45);
+fillLight.position.set(4, 6, -26);
+scene.add(fillLight);
+
+/* ---- 资源小工具 ---- */
+function glowTexture(){
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.2, 'rgba(255,255,255,.5)');
+  g.addColorStop(0.55, 'rgba(255,255,255,.12)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const GLOW = glowTexture();
+
+function glowDot(color, radius, ring){
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(radius, 26, 18),
+    new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 1.1, roughness: 0.28, metalness: 0 })
+  );
+  g.add(core);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: GLOW, color, transparent: true, blending: THREE.AdditiveBlending,
+    depthWrite: false, depthTest: false, opacity: 0.36
+  }));
+  halo.scale.setScalar(radius * 6);
+  g.add(halo);
+  if (ring){
+    const rm = new THREE.Mesh(
+      new THREE.RingGeometry(radius * 1.5, radius * 1.62, 48),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, depthTest: false })
+    );
+    rm.rotation.x = -Math.PI / 2;
+    g.add(rm);
+  }
+  return g;
+}
+
+function arrow(dir, origin, length, color, headLen, headW){
+  const h = new THREE.ArrowHelper(
+    dir.clone().normalize(), origin, length, color,
+    headLen || Math.max(0.13, length * 0.24), headW || Math.max(0.08, length * 0.13)
+  );
+  [h.line, h.cone].forEach((o) => {
+    o.material.transparent = true;
+    o.material.depthTest = false;
+    o.material.depthWrite = false;
+    o.renderOrder = 20;
+  });
+  return h;
+}
+
+/* 立体矢量箭头：用圆柱+圆锥，避免 1px 线宽在深色背景下看不见 */
+function vecArrow(color, r){
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false });
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 12), mat);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(r * 2.7, r * 7, 16), mat);
+  shaft.renderOrder = 20; head.renderOrder = 20;
+  g.add(shaft); g.add(head);
+  g.setLen = function(len){
+    const L = Math.max(len, r * 9);
+    const hl = Math.min(L * 0.34, r * 7);
+    shaft.scale.y = Math.max(0.001, L - hl);
+    shaft.position.y = (L - hl) / 2;
+    head.scale.y = hl / (r * 7);
+    head.position.y = L - hl / 2;
+  };
+  g.aim = function(dir){
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+  };
+  return g;
+}
+
+/* ---- 标签（HTML 投影） ---- */
+function makeHost(){
+  const d = document.createElement('div');
+  d.className = 'labhost';
+  viewport.appendChild(d);
+  return d;
+}
+function label(host, cls, text){
+  const d = document.createElement('div');
+  d.className = 'lab ' + (cls || 'g');
+  d.textContent = text;
+  host.appendChild(d);
+  return d;
+}
+const _v = new THREE.Vector3();
+function place(el, x, y, z, vis){
+  if (!el) return;
+  if (vis === false){ el.style.display = 'none'; return; }
+  _v.set(x, y, z).project(camera);
+  const w = viewport.clientWidth, h = viewport.clientHeight;
+  const px = (_v.x * 0.5 + 0.5) * w, py = (-_v.y * 0.5 + 0.5) * h;
+  if (_v.z > 1 || px < -100 || px > w + 100 || py < -60 || py > h + 60){ el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.style.left = px + 'px';
+  el.style.top = py + 'px';
+}
+
+/* ---- 通用折线/坐标图 ---- */
+function fitCanvas(cv){
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){
+    cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+  }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+function niceStep(range, target){
+  const raw = range / target;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const n = raw / p;
+  let m = 1;
+  if (n > 5) m = 10; else if (n > 2) m = 5; else if (n > 1) m = 2;
+  return m * p;
+}
+function plot(ctx, w, h, o){
+  const P = { l: 46, r: 16, t: 24, b: 26 };
+  const iw = w - P.l - P.r, ih = h - P.t - P.b;
+  if (iw < 20 || ih < 20) return;
+  const X = (x) => P.l + (x - o.x0) / (o.x1 - o.x0) * iw;
+  const Y = (y) => P.t + ih - (y - o.y0) / (o.y1 - o.y0) * ih;
+
+  // 网格
+  const ys = 4, sy = (o.y1 - o.y0) / ys;
+  ctx.font = '9px "JetBrains Mono",monospace';
+  for (let i = 0; i <= ys; i++){
+    const yy = o.y0 + sy * i;
+    ctx.beginPath(); ctx.moveTo(P.l, Y(yy)); ctx.lineTo(P.l + iw, Y(yy));
+    ctx.strokeStyle = 'rgba(255,255,255,' + (i === 0 ? '.16' : '.055') + ')';
+    ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = 'rgba(139,156,170,.75)';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText(Math.abs(yy) >= 100 ? yy.toFixed(0) : yy.toFixed(Math.abs(sy) < 1 ? 1 : 0), P.l - 7, Y(yy));
+  }
+  const xs = 4, sx = (o.x1 - o.x0) / xs;
+  for (let i = 0; i <= xs; i++){
+    const xx = o.x0 + sx * i;
+    ctx.beginPath(); ctx.moveTo(X(xx), P.t + ih); ctx.lineTo(X(xx), P.t + ih + 3);
+    ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.stroke();
+    ctx.fillStyle = 'rgba(139,156,170,.75)';
+    ctx.textAlign = i === xs ? 'right' : 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(Math.abs(xx) >= 100 ? xx.toFixed(0) : xx.toFixed(Math.abs(sx) < 1 ? 1 : 0), X(xx) + (i === xs ? 4 : 0), P.t + ih + 6);
+  }
+  // 轴标题
+  ctx.font = '9px "JetBrains Mono",monospace';
+  ctx.fillStyle = 'rgba(101,119,133,.92)';
+  ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+  ctx.fillText(o.yl || '', P.l + iw, 4);
+  ctx.fillStyle = 'rgba(101,119,133,.7)';
+  ctx.fillText(o.xl || '', P.l + iw, 14);
+
+  // 数据系列
+  (o.series || []).forEach((s) => {
+    if (!s.pts || s.pts.length < 2) return;
+    if (s.fill){
+      ctx.beginPath();
+      ctx.moveTo(X(s.pts[0][0]), Y(o.y0));
+      s.pts.forEach((p) => ctx.lineTo(X(p[0]), Y(p[1])));
+      ctx.lineTo(X(s.pts[s.pts.length - 1][0]), Y(o.y0));
+      ctx.closePath();
+      const grd = ctx.createLinearGradient(0, P.t, 0, P.t + ih);
+      grd.addColorStop(0, s.fill);
+      grd.addColorStop(1, 'rgba(94,234,212,0)');
+      ctx.fillStyle = grd; ctx.fill();
+    }
+    ctx.beginPath();
+    s.pts.forEach((p, i) => { if (i === 0) ctx.moveTo(X(p[0]), Y(p[1])); else ctx.lineTo(X(p[0]), Y(p[1])); });
+    ctx.strokeStyle = s.color || '#5eead4';
+    ctx.lineWidth = s.w || 2;
+    if (s.dash) ctx.setLineDash(s.dash);
+    if (s.glow){ ctx.shadowColor = s.color; ctx.shadowBlur = 8; }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.setLineDash([]);
+  });
+
+  // 竖向标记线（画在曲线之上，避免被数据曲线盖住）
+  (o.vlines || []).forEach((v) => {
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(X(v.x), P.t); ctx.lineTo(X(v.x), P.t + ih);
+    ctx.strokeStyle = v.color || 'rgba(248,169,120,.5)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.setLineDash([]);
+    if (v.label){
+      ctx.font = '9px "JetBrains Mono",monospace';
+      const tw = ctx.measureText(v.label).width;
+      const right = X(v.x) + tw + 8 > P.l + iw;
+      ctx.textAlign = right ? 'right' : 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = 'rgba(10,15,20,.62)';
+      ctx.fillRect(X(v.x) + (right ? -tw - 8 : 3), P.t, tw + 5, 11);
+      ctx.fillStyle = v.color || 'rgba(248,169,120,.85)';
+      ctx.fillText(v.label, X(v.x) + (right ? -5 : 5), P.t + 1);
+    }
+  });
+
+  // 点
+  (o.dots || []).forEach((d) => {
+    ctx.beginPath(); ctx.arc(X(d.x), Y(d.y), d.r || 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = d.color || '#f6fbfd'; ctx.fill();
+    if (d.halo){
+      ctx.beginPath(); ctx.arc(X(d.x), Y(d.y), (d.r || 4.5) + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    if (d.label){
+      ctx.font = '9px "JetBrains Mono",monospace';
+      ctx.fillStyle = d.labelColor || 'rgba(230,242,248,.9)';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+      ctx.fillText(d.label, X(d.x) + (d.labelDx === undefined ? 7 : d.labelDx), Y(d.y) - 4 + (d.labelDy || 0));
+    }
+  });
+}
+
+/* ============================================================
+   二、实验注册与运行框架
+   ============================================================ */
+const EXPS = [];
+const EX = {};
+function defExp(o){ EXPS.push(o); EX[o.id] = o; }
+
+const PV = {}, SIM = {}, GRP = {}, HOST = {};
+let cur = null, playing = true;
+
+function bootExps(){
+  EXPS.forEach((e) => {
+    PV[e.id] = {};
+    (e.params || []).forEach((p) => { PV[e.id][p.k] = p.val; });
+    SIM[e.id] = {};
+    const host = makeHost();
+    host.style.display = 'none';
+    const grp = new THREE.Group();
+    grp.visible = false;
+    scene.add(grp);
+    GRP[e.id] = grp; HOST[e.id] = host;
+    e.host = host;
+    if (e.init) e.init(PV[e.id], SIM[e.id], grp, host);
+  });
+}
+
+/* ---- 参数滑块 ---- */
+function sliderHTML(p){
+  const dec = (String(p.step).split('.')[1] || '').length;
+  return '<div class="field" data-k="' + p.k + '">' +
+    '<div class="row"><label>' + p.label + '</label>' +
+    '<span class="val"><span class="pv">' + p.val.toFixed(dec) + '</span><i>' + (p.unit || '') + '</i></span></div>' +
+    '<input type="range" class="prm" data-k="' + p.k + '" min="' + p.min + '" max="' + p.max + '" step="' + p.step + '" value="' + p.val + '">' +
+    '</div>';
+}
+function fillRange(inp){
+  const min = parseFloat(inp.min), max = parseFloat(inp.max), v = parseFloat(inp.value);
+  inp.style.setProperty('--p', (max > min ? (v - min) / (max - min) * 100 : 0));
+}
+
+/* ---- 面板 ---- */
+function buildPanel(e){
+  const box = $('panelBody');
+  box.innerHTML = '';
+  const P = PV[e.id];
+
+  const row = document.createElement('div');
+  row.className = 'ctrlrow';
+  row.innerHTML = '<button class="mini' + (playing ? ' on' : '') + '" id="playBtn">' + (playing ? '⏸ 暂停' : '▶ 播放') + '</button>' +
+    '<button class="mini" id="resetBtn">↺ 重置</button>' +
+    '<span style="font-size:10.5px;color:#657785">' + (e.hint || '') + '</span>';
+  box.appendChild(row);
+
+  (e.params || []).forEach((p) => {
+    box.insertAdjacentHTML('beforeend', sliderHTML(p));
+  });
+  box.querySelectorAll('.prm').forEach((inp) => fillRange(inp));
+
+  const rows = document.createElement('div');
+  rows.className = 'rows';
+  box.appendChild(rows);
+  e._reads = rows;
+  buildReadRows(e);
+
+  /* 事件 */
+  $('playBtn').addEventListener('click', () => { playing = !playing; buildPanel(e); });
+  $('resetBtn').addEventListener('click', () => { if (e.reset) e.reset(P, SIM[e.id]); });
+  box.querySelectorAll('.prm').forEach((inp) => {
+    inp.addEventListener('input', () => {
+      const k = inp.dataset.k;
+      const v = parseFloat(inp.value);
+      PV[e.id][k] = v;
+      const dec = (String(inp.step).split('.')[1] || '').length;
+      inp.closest('.field').querySelector('.pv').textContent = v.toFixed(dec);
+      fillRange(inp);
+      if (e.reset) e.reset(PV[e.id], SIM[e.id]);
+      drawCharts(true);
+    });
+  });
+}
+
+function buildReadRows(e){
+  const rows = e._reads;
+  rows.innerHTML = '';
+  const arr = e.read(PV[e.id], SIM[e.id]) || [];
+  e._readEls = [];
+  arr.forEach((it) => {
+    const d = document.createElement('div');
+    d.className = 'r';
+    d.innerHTML = '<span>' + it[0] + '</span><b class="' + (it[3] || '') + '"><span>' + it[1] + '</span><i>' + (it[2] || '') + '</i></b>';
+    rows.appendChild(d);
+    e._readEls.push({ v: d.querySelector('b span'), b: d.querySelector('b') });
+  });
+}
+function updateReads(){
+  if (!cur || !cur._readEls) return;
+  const arr = cur.read(PV[cur.id], SIM[cur.id]) || [];
+  for (let i = 0; i < cur._readEls.length; i++){
+    const it = arr[i];
+    if (!it) break;
+    cur._readEls[i].v.innerHTML = String(it[1]);
+    cur._readEls[i].b.className = it[3] || '';
+  }
+}
+
+/* ---- 图表卡片 ---- */
+function buildCharts(e){
+  const box = $('chartBox');
+  box.innerHTML = '';
+  (e.charts || []).forEach((c) => {
+    const card = document.createElement('section');
+    card.className = 'card chart';
+    card.innerHTML = '<div class="card-hd"><h2>' + c.title + '</h2><span class="tag">' + (c.tag || '') + '</span></div>' +
+      '<div class="cvwrap"><canvas></canvas></div>' +
+      (c.note ? '<p class="note">' + c.note + '</p>' : '');
+    box.appendChild(card);
+    c._cv = card.querySelector('canvas');
+  });
+  drawCharts(true);
+}
+function drawCharts(force){
+  if (!cur) return;
+  const P = PV[cur.id], S = SIM[cur.id];
+  (cur.charts || []).forEach((c) => {
+    if (!c._cv) return;
+    const o = fitCanvas(c._cv);
+    if (!o) return;
+    try { c.draw(o.ctx, o.w, o.h, P, S); } catch (err) { /* 单个图出错不影响其他 */ }
+  });
+}
+
+/* ---- 知识区 ---- */
+function buildLearn(e){
+  $('learnTag').textContent = (e.tag || '').split('·')[0].trim().toUpperCase() || 'MODEL';
+  let html = '';
+  if (e.formula) html += '<div class="formula">' + e.formula + '</div>';
+  html += '<div class="prose">';
+  (e.notes || []).forEach((n) => {
+    html += '<div><h3>' + n[0] + '</h3><p>' + n[1] + '</p></div>';
+  });
+  html += '</div>';
+  $('learnBody').innerHTML = html;
+}
+
+/* ---- 切换实验 ---- */
+function setExp(id){
+  cur = EX[id];
+  Object.keys(GRP).forEach((k) => {
+    GRP[k].visible = (k === id);
+    HOST[k].style.display = (k === id ? 'block' : 'none');
+  });
+  const c = cur.cam || {};
+  camera.position.set.apply(camera.position, c.pos);
+  controls.target.set.apply(controls.target, c.target);
+  controls.minDistance = c.min || 1.5;
+  controls.maxDistance = c.max || 400;
+  controls.update();
+  $('sceneTitle').textContent = cur.name;
+  $('expTag').textContent = cur.tag;
+  $('stageHint').textContent = cur.hint2 || '拖动旋转 · 滚轮缩放';
+  document.querySelectorAll('#idxBody button').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
+  $('expCounter').textContent = String(EXPS.indexOf(cur) + 1).padStart(2, '0') + ' / ' + String(EXPS.length).padStart(2, '0');
+
+  // chips
+  const chipBox = $('chips');
+  chipBox.innerHTML = '';
+  if (cur.toggles){
+    cur.toggles.forEach((t) => {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.textContent = t.label;
+      b.addEventListener('click', () => {
+        t.on = !t.on;
+        b.classList.toggle('on', t.on);
+        if (t.onChange) t.onChange(t.on);
+      });
+      b.classList.toggle('on', t.on);
+      chipBox.appendChild(b);
+    });
+  }
+
+  if (cur.reset) cur.reset(PV[id], SIM[id]);
+  buildPanel(cur);
+  buildCharts(cur);
+  buildLearn(cur);
+  updateReads();
+  Array.prototype.forEach.call(document.querySelectorAll('.expbtn'), (b) => {
+    b.classList.toggle('on', b.dataset.id === id);
+  });
+}
+
+/* ---- 循环 ---- */
+let last = performance.now(), acc = 0, frame = 0;
+function loop(now){
+  requestAnimationFrame(loop);
+  const dtRaw = Math.min((now - last) / 1000, 0.12);
+  last = now;
+  if (!cur){ return; }
+
+  if (playing && cur.step){
+    acc += dtRaw;
+    const h = 1 / 120;
+    let guard = 0;
+    while (acc > h && guard < 12){ cur.step(h, PV[cur.id], SIM[cur.id]); acc -= h; guard++; }
+  }
+  if (cur.draw) cur.draw(PV[cur.id], SIM[cur.id]);
+  controls.update();
+  if (renderer) renderer.render(scene, camera);
+  frame++;
+  if (frame % 2 === 0){ updateReads(); drawCharts(); }
+}
+
+function resize(){
+  const w = viewport.clientWidth, h = viewport.clientHeight;
+  if (!w || !h || !renderer) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+if (window.ResizeObserver) new ResizeObserver(resize).observe(viewport);
+
+/* ============================================================
+   三、实验定义
+   ============================================================ */
+/* ================= ① 水瓶重心 ================= */
+(function(){
+  const GEO = { R: 3.4, y1: 13.2, y2: 18.2, yTop: 20.0, rNeck: 1.5, yCapTop: 20.9 };
+  const ZB = 8.6;
+  const smoothstep = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  function radiusAt(y){
+    if (y <= GEO.y1) return GEO.R;
+    if (y >= GEO.y2) return GEO.rNeck;
+    return GEO.R + (GEO.rNeck - GEO.R) * smoothstep((y - GEO.y1) / (GEO.y2 - GEO.y1));
+  }
+  const N = 800, DY = GEO.yTop / N;
+  const SLICES = [];
+  let cum = 0, momAll = 0;
+  for (let i = 0; i < N; i++){
+    const yy = (i + 0.5) * DY, rr = radiusAt(yy);
+    const dv = Math.PI * rr * rr * DY;
+    cum += dv; momAll += yy * dv;
+    SLICES.push({ y: yy, dv: dv, cum: cum, mom: momAll });
+  }
+  const CAP = Math.round(cum);
+
+  function solveWater(vol){
+    if (vol <= 0.0001) return { level: 0, zW: 0 };
+    if (vol >= cum) return { level: GEO.yTop, zW: momAll / cum };
+    let k = 0;
+    while (k < N - 1 && SLICES[k].cum < vol) k++;
+    const pc = k > 0 ? SLICES[k - 1].cum : 0, pm = k > 0 ? SLICES[k - 1].mom : 0;
+    const s = SLICES[k];
+    const fr = s.dv > 0 ? (vol - pc) / s.dv : 0;
+    const m = pm + s.y * s.dv * fr;
+    return { level: s.y - DY / 2 + DY * fr, zW: m / vol };
+  }
+  function solveAll(vol, mB){
+    const w = solveWater(vol);
+    const total = mB + vol;
+    const zC = total > 0 ? (mB * ZB + vol * w.zW) / total : ZB;
+    return { level: w.level, zW: w.zW, mw: vol, total: total, zC: zC, thetaC: Math.atan2(GEO.R, Math.max(zC, 0.001)) * 180 / Math.PI };
+  }
+
+  /* 侧视截面（用于稳定性图） */
+  const RIGHT = (function(){
+    const a = [[GEO.R, 0]];
+    for (let y = 0.4; y <= GEO.yTop; y += 0.4) a.push([radiusAt(y), y]);
+    a.push([GEO.rNeck, GEO.yTop]);
+    a.push([GEO.rNeck, GEO.yCapTop]);
+    return a;
+  })();
+  const POLY = RIGHT.concat(RIGHT.map((p) => [-p[0], p[1]]).reverse());
+
+  function rotPt(x, y, th, px, py){
+    const dx = x - px, dy = y - py, c = Math.cos(th), s = Math.sin(th);
+    return [px + dx * c + dy * s, py - dx * s + dy * c];
+  }
+  function clipBelow(poly, y0){
+    const out = [], n = poly.length;
+    for (let i = 0; i < n; i++){
+      const p = poly[i], q = poly[(i + 1) % n];
+      const pin = p[1] <= y0, qin = q[1] <= y0;
+      if (pin) out.push(p);
+      if (pin !== qin){
+        const t = (y0 - p[1]) / (q[1] - p[1]);
+        out.push([p[0] + (q[0] - p[0]) * t, y0]);
+      }
+    }
+    return out;
+  }
+  function polyArea(poly){
+    let a = 0;
+    for (let i = 0; i < poly.length; i++){
+      const p = poly[i], q = poly[(i + 1) % poly.length];
+      a += p[0] * q[1] - q[0] * p[1];
+    }
+    return Math.abs(a) / 2;
+  }
+  function polyCentroid(poly){
+    if (poly.length < 3) return [0, 0];
+    let a = 0, cx = 0, cy = 0;
+    for (let i = 0; i < poly.length; i++){
+      const p = poly[i], q = poly[(i + 1) % poly.length];
+      const cr = p[0] * q[1] - q[0] * p[1];
+      a += cr; cx += (p[0] + q[0]) * cr; cy += (p[1] + q[1]) * cr;
+    }
+    if (Math.abs(a) < 1e-9) return [0, 0];
+    return [cx / (3 * a), cy / (3 * a)];
+  }
+  function levelForArea(poly, target){
+    let lo = -4, hi = 26;
+    for (let k = 0; k < 18; k++){
+      const mid = (lo + hi) / 2;
+      if (polyArea(clipBelow(poly, mid)) < target) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+  function tiltAt(deg, S0, mB){
+    const th = deg * Math.PI / 180;
+    const PX = GEO.R, PY = 0;
+    const poly = POLY.map((q) => rotPt(q[0], q[1], th, PX, PY));
+    let liq = [], ySurf = 0, lc = [0, 0];
+    const mw = tiltAt.mw || 0;
+    if (mw > 0.4 && S0 > 1e-6){
+      ySurf = levelForArea(poly, S0);
+      liq = clipBelow(poly, ySurf);
+      lc = polyCentroid(liq);
+    }
+    const bc = rotPt(0, ZB, th, PX, PY);
+    const tot = mB + mw;
+    const has = mw > 0.4 && liq.length > 2;
+    return {
+      poly: poly, liq: liq, ySurf: ySurf,
+      xc: has ? (mB * bc[0] + mw * lc[0]) / tot : bc[0],
+      yc: has ? (mB * bc[1] + mw * lc[1]) / tot : bc[1]
+    };
+  }
+  function tiltLimit(P, S0){
+    tiltAt.mw = P.vol;
+    for (let a = 1; a <= 70; a += 0.5){
+      if (tiltAt(a, S0, P.mB).xc > GEO.R) return a;
+    }
+    return 70;
+  }
+
+  defExp({
+    id: 'bottle',
+    name: '水瓶重心',
+    tag: '质量分布 · 稳定',
+    cam: { pos: [21, 23.4, 37.5], target: [-0.9, 10.2, 0], min: 22, max: 96 },
+    hint: '看整瓶重心随水量怎么跑',
+    hint2: '拖动旋转 · 滚轮缩放',
+    params: [
+      { k: 'vol', label: '瓶内水量 V', min: 0, max: CAP, step: 1, val: 120, unit: 'mL' },
+      { k: 'angle', label: '倾斜角 θ（右图用）', min: 0, max: 60, step: 0.5, val: 0, unit: '°' },
+      { k: 'mB', label: '瓶身质量 m瓶', min: 10, max: 140, step: 1, val: 28, unit: 'g' }
+    ],
+    toggles: [
+      { label: '重心 C', on: true, onChange: (v) => { SIM.bottle.show.c = v; } },
+      { label: '水重心', on: true, onChange: (v) => { SIM.bottle.show.w = v; } },
+      { label: '瓶重心', on: false, onChange: (v) => { SIM.bottle.show.b = v; } },
+      { label: '高度标尺', on: true, onChange: (v) => { SIM.bottle.show.ruler = v; } }
+    ],
+
+    init(P, S, grp, host){
+      S.show = { c: true, w: true, b: false, ruler: true };
+      S.waterLevel = -1;
+      S.curveCache = null;
+      S.thetaReal = null;
+
+      /* 玻璃瓶 */
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xd4f0ff, metalness: 0, roughness: 0.06, transparent: true, opacity: 0.13,
+        side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.05, depthWrite: false, envMapIntensity: 1.3
+      });
+      const pts = [];
+      pts.push(new THREE.Vector2(0.001, 0));
+      for (let y = 0; y < GEO.yTop; y += 0.25) pts.push(new THREE.Vector2(radiusAt(y), y));
+      pts.push(new THREE.Vector2(radiusAt(GEO.yTop), GEO.yTop));
+      const glass = new THREE.Mesh(new THREE.LatheGeometry(pts, 96), glassMat);
+      glass.renderOrder = 3;
+      grp.add(glass);
+
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x8aeadd, transparent: true, opacity: 0.19 });
+      for (let k = 0; k < 8; k++){
+        const a = k * Math.PI / 4, lp = [];
+        for (let y = 0; y <= GEO.yTop; y += 0.35){
+          const rad = radiusAt(y);
+          lp.push(new THREE.Vector3(Math.cos(a) * rad, y, Math.sin(a) * rad));
+        }
+        grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lp), lineMat));
+      }
+      [0.03, 4, 8, 12, 13.2, 16, 18.2, 20].forEach((y) => {
+        const rad = radiusAt(y), cp = [];
+        for (let i = 0; i <= 80; i++){
+          const a = i / 80 * Math.PI * 2;
+          cp.push(new THREE.Vector3(Math.cos(a) * rad, y, Math.sin(a) * rad));
+        }
+        grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cp), lineMat));
+      });
+
+      /* 瓶盖 */
+      const capMat = new THREE.MeshPhysicalMaterial({
+        color: 0xbfe3f0, metalness: 0.15, roughness: 0.32, transparent: true, opacity: 0.86, clearcoat: 0.7
+      });
+      const capBody = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.62, 1.55, 48, 1, true), capMat);
+      capBody.position.y = 19.75; capBody.renderOrder = 3;
+      grp.add(capBody);
+      const capTop = new THREE.Mesh(new THREE.CircleGeometry(1.62, 48), capMat);
+      capTop.rotation.x = -Math.PI / 2; capTop.position.y = 20.52; capTop.renderOrder = 3;
+      grp.add(capTop);
+
+      /* 水 */
+      S.waterMat = new THREE.MeshPhysicalMaterial({
+        color: 0x38cfbd, metalness: 0, roughness: 0.16, transparent: true, opacity: 0.84,
+        side: THREE.FrontSide, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x0a5c53, emissiveIntensity: 0.42
+      });
+      S.waterMesh = null;
+
+      /* 重心标记 */
+      S.cMark = glowDot(0xff9f63, 0.44, true);
+      S.wMark = glowDot(0x5eead4, 0.3, false);
+      S.bMark = glowDot(0xb9c9d4, 0.26, false);
+      grp.add(S.cMark, S.wMark, S.bMark);
+
+      /* 铅垂线 */
+      S.plumb = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 10, 0), new THREE.Vector3(0, 0, 0)]),
+        new THREE.LineDashedMaterial({ color: 0xffa06a, dashSize: 0.55, gapSize: 0.42, transparent: true, opacity: 0.6 })
+      );
+      S.plumb.computeLineDistances();
+      grp.add(S.plumb);
+
+      /* 支撑面 */
+      const ring1 = new THREE.Mesh(
+        new THREE.RingGeometry(GEO.R - 0.05, GEO.R + 0.02, 96),
+        new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })
+      );
+      ring1.rotation.x = -Math.PI / 2; ring1.position.y = 0.012;
+      grp.add(ring1);
+
+      /* 竖直标尺 */
+      const RX = -5.6;
+      const ra = (o) => new THREE.LineBasicMaterial({ color: 0x5eead4, transparent: true, opacity: o });
+      grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(RX, 0, 0), new THREE.Vector3(RX, GEO.yTop, 0)
+      ]), ra(0.26)));
+      for (let y = 0; y <= GEO.yTop; y += 1){
+        const long = y % 5 === 0;
+        grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(RX, y, 0), new THREE.Vector3(RX - (long ? 0.75 : 0.34), y, 0)
+        ]), ra(long ? 0.42 : 0.15)));
+      }
+      S.rulerX = RX;
+
+      /* 水面环 */
+      S.surfRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.965, 1, 100),
+        new THREE.MeshBasicMaterial({ color: 0xb6fff2, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })
+      );
+      S.surfRing.rotation.x = -Math.PI / 2;
+      S.surfRing.renderOrder = 4;
+      grp.add(S.surfRing);
+
+      /* 标签 */
+      S.labC = label(host, 'c', 'C');
+      S.labRuler = [5, 10, 15, 20].map((y) => ({ y: y, el: label(host, 'r', y + ' cm') }));
+
+      /* 地面网格 */
+      const grid = new THREE.GridHelper(48, 24, 0x2b3f4b, 0x172530);
+      grid.material.transparent = true; grid.material.opacity = 0.45;
+      grp.add(grid);
+    },
+
+    reset(P, S){
+      S.thetaReal = null;
+      S.curveCache = null;
+    },
+
+    draw(P, S){
+      const p = solveAll(P.vol, P.mB);
+
+      /* 水体重建（水位变化才重建） */
+      if (Math.abs(p.level - S.waterLevel) > 0.002){
+        if (S.waterMesh){ GRP.bottle.remove(S.waterMesh); S.waterMesh.geometry.dispose(); S.waterMesh = null; }
+        if (p.level > 0.06){
+          const wp = [new THREE.Vector2(0.001, 0)];
+          const step = Math.max(0.1, Math.min(0.4, p.level / 40));
+          for (let y = 0; y < p.level - 1e-4; y += step) wp.push(new THREE.Vector2(radiusAt(y), y));
+          wp.push(new THREE.Vector2(radiusAt(p.level), p.level));
+          wp.push(new THREE.Vector2(0.001, p.level));
+          S.waterMesh = new THREE.Mesh(new THREE.LatheGeometry(wp, 96), S.waterMat);
+          S.waterMesh.renderOrder = 2;
+          GRP.bottle.add(S.waterMesh);
+        }
+        S.waterLevel = p.level;
+      }
+
+      S.cMark.position.set(0, p.zC, 0);
+      S.wMark.position.set(0, Math.max(p.zW, 0.1), 0);
+      S.bMark.position.set(0, ZB, 0);
+      S.cMark.visible = S.show.c;
+      S.wMark.visible = S.show.w && P.vol > 1;
+      S.bMark.visible = S.show.b;
+
+      S.plumb.visible = S.show.c;
+      S.plumb.geometry.setFromPoints([new THREE.Vector3(0, p.zC, 0), new THREE.Vector3(0, 0, 0)]);
+      S.plumb.computeLineDistances();
+
+      const hasW = p.level > 0.05;
+      S.surfRing.visible = hasW;
+      if (hasW){
+        const rr = radiusAt(p.level) + 0.04;
+        S.surfRing.scale.set(rr, rr, 1);
+        S.surfRing.position.y = p.level;
+      }
+
+      S.labC.textContent = 'C · ' + p.zC.toFixed(2) + ' cm';
+      S.labRuler.forEach((it) => place(it.el, S.rulerX - 1.55, it.y, 0, S.show.ruler));
+      place(S.labC, 4.4, p.zC, 0, S.show.c);
+
+      /* 缓存倾斜临界角 */
+      if (S.thetaReal === null || S._tv !== P.vol || S._tm !== P.mB){
+        const S0 = p.level > 0.01 ? polyArea(clipBelow(POLY, p.level)) : 0;
+        S.thetaReal = tiltLimit(P, S0);
+        S._S0 = S0;
+        S._tv = P.vol; S._tm = P.mB;
+      }
+    },
+
+    read(P, S){
+      const p = solveAll(P.vol, P.mB);
+      return [
+        ['整体重心 z<sub>C</sub>', p.zC.toFixed(2), 'cm', 'warn'],
+        ['水面高度 h', p.level.toFixed(2), 'cm'],
+        ['水质量 m<sub>水</sub>', P.vol.toFixed(0), 'g'],
+        ['总质量 m', p.total.toFixed(0), 'g'],
+        ['临界倾角 θ<sub>c</sub>', p.thetaC.toFixed(1), '°', 'good'],
+        ['实际失稳角 θ*', S.thetaReal === null ? '—' : S.thetaReal.toFixed(1), '°']
+      ];
+    },
+
+    charts: [
+      {
+        title: '重心—水量曲线', tag: 'z_C — V',
+        note: '加水时重心<b>先降后升</b>：新加的水在「当前重心」之下就把重心拉低，越过之后又开始抬高。',
+        draw(ctx, w, h, P, S){
+          const maxZ = 10;
+          if (!S.curveCache || S.curveCache.mB !== P.mB){
+            const pts = [];
+            let mn = 1e9, mnV = 0;
+            for (let i = 0; i <= 120; i++){
+              const v = CAP * i / 120;
+              const z = solveAll(v, P.mB).zC;
+              pts.push([v, z]);
+              if (z < mn){ mn = z; mnV = v; }
+            }
+            S.curveCache = { mB: P.mB, pts: pts, minZ: mn, minV: mnV };
+          }
+          const c = S.curveCache;
+          const p = solveAll(P.vol, P.mB);
+          const series = [{ pts: c.pts, color: '#5eead4', w: 2, glow: true, fill: 'rgba(94,234,212,.18)' }];
+          plot(ctx, w, h, {
+            x0: 0, x1: CAP, y0: 0, y1: maxZ, xl: 'V / mL →', yl: 'z_C / cm',
+            series: series,
+            vlines: [{ x: c.minV, color: 'rgba(248,169,120,.35)' }],
+            dots: [
+              { x: c.minV, y: c.minZ, color: '#f8a978', r: 4, label: '最低 ' + c.minZ.toFixed(2) + ' cm @ ' + Math.round(c.minV) + ' mL', labelColor: '#f8c2a0', labelDy: 16 },
+              { x: P.vol, y: p.zC, color: '#f6fbfd', r: 5, halo: true }
+            ]
+          });
+        }
+      },
+      {
+        title: '稳定性 · 倾斜判定', tag: 'θ* 含液面重分布',
+        note: '绕底面边缘倾斜，<b>重心垂线越过支点</b>就会翻倒。液体向低处流动，会让实际失稳角小于刚性值 θ<sub>c</sub>。',
+        draw(ctx, w, h, P, S){
+          const VIEW = { x0: -10, x1: 20, y0: -3, y1: 24 };
+          const s = Math.min(w / (VIEW.x1 - VIEW.x0), h / (VIEW.y1 - VIEW.y0));
+          const wpx = (VIEW.x1 - VIEW.x0) * s, hpx = (VIEW.y1 - VIEW.y0) * s;
+          const ox = (w - wpx) / 2, oy = (h - hpx) / 2;
+          const X = (x) => ox + (x - VIEW.x0) * s;
+          const Y = (y) => oy + hpx - (y - VIEW.y0) * s;
+
+          const S0 = S._S0 || 0;
+          tiltAt.mw = P.vol;
+          const r = tiltAt(P.angle, S0, P.mB);
+          const limit = S.thetaReal;
+          const fallen = limit !== null && P.angle > limit + 0.01;
+
+          /* 地面 */
+          ctx.fillStyle = 'rgba(255,255,255,.02)';
+          ctx.fillRect(0, Y(0), w, h - Y(0));
+          ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(w, Y(0));
+          ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.save();
+          ctx.beginPath(); ctx.rect(0, Y(0), w, h - Y(0)); ctx.clip();
+          ctx.strokeStyle = 'rgba(255,255,255,.05)';
+          for (let gx = -40; gx < w + 40; gx += 9){
+            ctx.beginPath(); ctx.moveTo(gx, Y(0) + 2); ctx.lineTo(gx - 12, Y(0) + 16); ctx.stroke();
+          }
+          ctx.restore();
+
+          const path = (poly) => {
+            ctx.beginPath();
+            poly.forEach((pt, i) => { if (i === 0) ctx.moveTo(X(pt[0]), Y(pt[1])); else ctx.lineTo(X(pt[0]), Y(pt[1])); });
+            ctx.closePath();
+          };
+          path(r.poly);
+          ctx.fillStyle = 'rgba(190,225,245,.055)'; ctx.fill();
+          ctx.strokeStyle = fallen ? 'rgba(255,123,114,.75)' : 'rgba(120,222,214,.6)';
+          ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.stroke();
+
+          if (r.liq.length > 2){
+            path(r.liq);
+            const lg = ctx.createLinearGradient(0, Y(r.ySurf), 0, Y(0));
+            lg.addColorStop(0, 'rgba(94,234,212,.42)');
+            lg.addColorStop(1, 'rgba(45,168,158,.30)');
+            ctx.fillStyle = lg; ctx.fill();
+            const xs = r.liq.map((q) => q[0]);
+            ctx.beginPath();
+            ctx.moveTo(X(Math.min.apply(null, xs)), Y(r.ySurf));
+            ctx.lineTo(X(Math.max.apply(null, xs)), Y(r.ySurf));
+            ctx.strokeStyle = 'rgba(160,255,240,.8)'; ctx.lineWidth = 1.3; ctx.stroke();
+          }
+
+          /* 支点 */
+          const px = X(GEO.R), py = Y(0);
+          ctx.beginPath(); ctx.arc(px, py, 3.4, 0, Math.PI * 2);
+          ctx.fillStyle = '#f8a978'; ctx.fill();
+
+          /* 重心垂线 */
+          const cx = X(r.xc), cy = Y(r.yc);
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, Y(0));
+          ctx.strokeStyle = fallen ? 'rgba(255,123,114,.85)' : 'rgba(248,169,120,.7)';
+          ctx.lineWidth = 1.2; ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath(); ctx.arc(cx, Y(0), 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = fallen ? '#ff7b72' : '#f8a978'; ctx.fill();
+          ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffb489'; ctx.fill();
+
+          ctx.font = '9.5px "JetBrains Mono",monospace';
+          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+          ctx.fillStyle = 'rgba(139,156,170,.9)';
+          ctx.fillText('θ = ' + P.angle.toFixed(1) + '°', 8, 6);
+          ctx.fillStyle = fallen ? 'rgba(255,123,114,.95)' : 'rgba(94,234,212,.9)';
+          ctx.fillText('θ* = ' + (limit === null ? '—' : limit.toFixed(1) + '°'), 8, 19);
+          if (fallen){
+            ctx.fillStyle = 'rgba(255,123,114,.95)';
+            ctx.fillText('垂线越过支点 → 翻倒', 8, 32);
+          }
+        }
+      }
+    ],
+
+    idxF: 'z<sub>C</sub> = (m<sub>瓶</sub>z<sub>瓶</sub> + m<sub>水</sub>z<sub>水</sub>) / (m<sub>瓶</sub> + m<sub>水</sub>) · θ<sub>c</sub> = arctan(R/z<sub>C</sub>)',
+
+    formula: 'z<sub>C</sub> = <span class="frac"><span>m<sub>瓶</sub> z<sub>瓶</sub> + m<sub>水</sub> z<sub>水</sub></span><span>m<sub>瓶</sub> + m<sub>水</sub></span></span> &nbsp;&nbsp; θ<sub>c</sub> = arctan(R / z<sub>C</sub>)',
+
+    notes: [
+      ['重心与稳定', '物体各部分的重力可等效作用于一点，即重心。重心越低、支撑面越宽，物体越不容易被推倒——不倒翁和低底盘跑车都是这个道理。'],
+      ['为什么先降后升', '空瓶（28 g）重心在 8.6 cm。刚加的水全在瓶底，把重心拉低到约 2.9 cm；等水面高过当前重心，新增的水又开始把它抬高，于是曲线呈碗形。'],
+      ['装水反而更稳', '重心从 8.6 cm 降到 2.9 cm，临界倾角 θ_c = arctan(R/z_C) 从 22° 增大到 49°。装一点水的水瓶比空瓶更难被碰倒。'],
+      ['动手试试', '点参数把水量拖到约 100 mL 看最低点；再把瓶身质量调到 120 g，观察最低点怎么往大水量方向挪动。']
+    ]
+  });
+})();
+
+/* ================= ② 斜面与摩擦 ================= */
+(function(){
+  const L = 4.2;
+  const angOf = (P) => P.theta * Math.PI / 180;
+  function accel(P){
+    const th = angOf(P);
+    return Math.max(0, G * (Math.sin(th) - P.mu * Math.cos(th)));
+  }
+
+  defExp({
+    id: 'slope',
+    name: '斜面与摩擦',
+    tag: '受力 · 牛顿定律',
+    cam: { pos: [4.6, 2.9, 6.9], target: [1.5, 1.0, 0], min: 3, max: 26 },
+    hint: '调倾角与摩擦，看滑块怎么动',
+    hint2: '橙=重力 青=支持力 黄=摩擦 白=合力',
+    params: [
+      { k: 'theta', label: '斜面倾角 θ', min: 5, max: 60, step: 1, val: 30, unit: '°' },
+      { k: 'mu', label: '动摩擦因数 μ', min: 0, max: 0.9, step: 0.01, val: 0.2 },
+      { k: 'm', label: '滑块质量 m', min: 0.5, max: 5, step: 0.1, val: 2, unit: 'kg' }
+    ],
+
+    init(P, S, grp, host){
+      S.rampMat = new THREE.MeshPhysicalMaterial({ color: 0x4f6a79, roughness: 0.62, metalness: 0.18 });
+      S.rampMesh = new THREE.Mesh(new THREE.BufferGeometry(), S.rampMat);
+      S.rampTheta = -1;
+      grp.add(S.rampMesh);
+
+      S.slider = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.36, 0.46),
+        new THREE.MeshPhysicalMaterial({ color: 0x5eead4, roughness: 0.3, metalness: 0.2, clearcoat: 0.8 })
+      );
+      grp.add(S.slider);
+
+      /* 力箭头 */
+      const mk = (color) => {
+        const a = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 1, color, 0.2, 0.1);
+        [a.line, a.cone].forEach((o) => { o.material.transparent = true; o.material.depthTest = false; o.material.depthWrite = false; o.renderOrder = 20; });
+        grp.add(a);
+        return a;
+      };
+      S.aG = mk(0xf8a978);
+      S.aN = mk(0x5eead4);
+      S.aF = mk(0xffd166);
+      S.aR = mk(0xdfeaf2);
+
+      S.labG = label(host, 'c', 'G');
+      S.labN = label(host, 'w', 'N');
+      S.labF = label(host, 'g', 'f');
+      S.labR = label(host, 'g', 'F合');
+
+      const grid = new THREE.GridHelper(28, 14, 0x2b3f4b, 0x172530);
+      grid.material.transparent = true; grid.material.opacity = 0.4;
+      grid.position.y = -0.14;
+      grp.add(grid);
+    },
+
+    reset(P, S){
+      S.t = 0; S.v = 0; S.dist = 0;
+    },
+
+    step(dt, P, S){
+      const a = accel(P);
+      if (a <= 0) return;
+      S.v += a * dt;
+      S.dist += S.v * dt;
+      const maxD = L - 0.9;
+      if (S.dist >= maxD){ S.dist = maxD; S.v = 0; }
+      S.t += dt;
+    },
+
+    draw(P, S){
+      const th = angOf(P);
+      const cos = Math.cos(th), sin = Math.sin(th);
+
+      /* 三棱柱随角度重建 */
+      if (S.rampTheta !== P.theta){
+        const shape = new THREE.Shape();
+        shape.moveTo(0, 0);
+        shape.lineTo(L * cos, 0);
+        shape.lineTo(L * cos, L * sin);
+        shape.closePath();
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 1.5, bevelEnabled: false });
+        geo.translate(0, 0, -0.75);
+        S.rampMesh.geometry.dispose();
+        S.rampMesh.geometry = geo;
+        S.rampTheta = P.theta;
+      }
+
+      const s = Math.max(0.32, (L - 0.45) - S.dist);
+      const px = s * cos, py = s * sin;
+      const nx = -sin, ny = cos;
+      S.slider.position.set(px + nx * 0.19, py + ny * 0.19, 0);
+      S.slider.rotation.z = th;
+
+      const m = P.m;
+      const Nf = m * G * cos;
+      const ff = P.mu * Nf;
+      const a = accel(P);
+      const Fnet = m * a;
+      const org = S.slider.position.clone();
+      const sc = 1.7 / (m * G);
+      const dirG = new THREE.Vector3(0, -1, 0);
+      const dirN = new THREE.Vector3(nx, ny, 0);
+      const dirF = new THREE.Vector3(cos, sin, 0);
+      const dirR = new THREE.Vector3(-cos, -sin, 0);
+
+      const setA = (arrow, dir, len) => {
+        const l = clamp(len, 0.45, 2.2);
+        arrow.position.copy(org);
+        arrow.setDirection(dir);
+        arrow.setLength(l, Math.max(0.16, l * 0.26), Math.max(0.1, l * 0.15));
+        arrow.line.material.opacity = 0.9;
+        arrow.cone.material.opacity = 0.95;
+      };
+      setA(S.aG, dirG, m * G * sc);
+      setA(S.aN, dirN, Nf * sc);
+      setA(S.aF, dirF, ff * sc);
+      setA(S.aR, dirR, Fnet * sc);
+      S.aF.visible = ff > 0.01;
+      S.aR.visible = Fnet > 0.01;
+
+      const endOf = (dir, len) => org.clone().add(dir.clone().multiplyScalar(clamp(len, 0.45, 2.2)));
+      place(S.labG, endOf(dirG, m * G * sc).x, endOf(dirG, m * G * sc).y, 0, true);
+      place(S.labN, endOf(dirN, Nf * sc).x, endOf(dirN, Nf * sc).y, 0, true);
+      place(S.labF, endOf(dirF, ff * sc).x, endOf(dirF, ff * sc).y, 0, ff > 0.01);
+      place(S.labR, endOf(dirR, Fnet * sc).x, endOf(dirR, Fnet * sc).y, 0, Fnet > 0.01);
+    },
+
+    read(P, S){
+      const th = angOf(P);
+      const Nf = P.m * G * Math.cos(th);
+      const a = accel(P);
+      return [
+        ['支持力 N = mg·cosθ', Nf.toFixed(1), 'N'],
+        ['摩擦力 f = μN', (P.mu * Nf).toFixed(1), 'N'],
+        ['加速度 a', a.toFixed(2), 'm/s²', a > 0.01 ? 'good' : 'warn'],
+        ['已滑距离 s', S.dist.toFixed(2), 'm'],
+        ['当前速度 v', S.v.toFixed(2), 'm/s'],
+        ['状态', a > 0.01 ? '加速下滑' : '静止（tanθ ≤ μ）', '', a > 0.01 ? 'good' : 'warn']
+      ];
+    },
+
+    charts: [
+      {
+        title: '加速度—倾角关系', tag: 'a — θ',
+        note: 'a = g(sinθ − μcosθ)。<b>tanθ ≤ μ</b> 时摩擦力足以托住滑块，a 被截为 0，这就是竖线左侧的平段。',
+        draw(ctx, w, h, P, S){
+          const pts = [];
+          for (let i = 0; i <= 60; i++){
+            const t = i * Math.PI / 180;
+            pts.push([i, Math.max(0, G * (Math.sin(t) - P.mu * Math.cos(t)))]);
+          }
+          const a = accel(P);
+          const crit = Math.atan(P.mu) * 180 / Math.PI;
+          plot(ctx, w, h, {
+            x0: 0, x1: 60, y0: 0, y1: 10, xl: 'θ / ° →', yl: 'a / (m·s⁻²)',
+            series: [{ pts: pts, color: '#5eead4', w: 2, glow: true, fill: 'rgba(94,234,212,.14)' }],
+            vlines: [{ x: crit, color: 'rgba(248,169,120,.5)', label: 'μ→θ=' + crit.toFixed(1) + '°' }],
+            dots: [{ x: P.theta, y: a, color: '#f8a978', r: 5, halo: true }]
+          });
+        }
+      }
+    ],
+
+    formula: 'N = mg·cosθ &nbsp; f = μN &nbsp; ma = mg·sinθ − f &nbsp; ⟹ &nbsp; a = g(sinθ − μcosθ)',
+
+    notes: [
+      ['正交分解', '沿斜面与垂直斜面建轴：垂直方向 N − mg·cosθ = 0，沿斜面方向 mg·sinθ − μN = ma。把重力拆成这两个分量，是斜面问题的标准起手式。'],
+      ['静止还是滑动', '滑块是否下滑由 tanθ 与 μ 的大小决定：tanθ ≤ μ 时最大静摩擦足以平衡重力分量，物体保持静止；超过临界角才开始加速。'],
+      ['摩擦力的方向', '滑块相对斜面向下运动，摩擦力沿斜面向上。它不改变物体「想往哪走」，只负责拖慢。'],
+      ['动手试试', '把 μ 调到 0.6，倾角从 30° 慢慢加，看 a 在哪个角度才从 0 跳起来——那个角度就是 arctan μ。']
+    ]
+  });
+})();
+
+/* ================= ③ 单摆 ================= */
+(function(){
+  const PIVOT_Y = 2.2;
+  defExp({
+    id: 'pendulum',
+    name: '单摆',
+    tag: '简谐运动 · 周期',
+    cam: { pos: [2.7, 2.05, 3.5], target: [0, 1.15, 0], min: 1.2, max: 14 },
+    hint: '改摆长和重力，看周期怎么变',
+    hint2: '细线 + 摆球 · 可切换 g 值',
+    params: [
+      { k: 'L', label: '摆长 L', min: 0.5, max: 2.0, step: 0.01, val: 1.0, unit: 'm' },
+      { k: 'amp', label: '初始摆角 θ₀', min: 5, max: 35, step: 1, val: 15, unit: '°' },
+      { k: 'g', label: '重力加速度 g', min: 1.6, max: 24.8, step: 0.1, val: 9.8, unit: 'm/s²' }
+    ],
+
+    init(P, S, grp, host){
+      const frameMat = new THREE.MeshPhysicalMaterial({ color: 0x9fb6c4, roughness: 0.45, metalness: 0.3 });
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 1.0), frameMat);
+      beam.position.set(0, PIVOT_Y, 0);
+      grp.add(beam);
+      [-0.46, 0.46].forEach((z) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.045, PIVOT_Y, 0.045), frameMat);
+        post.position.set(0, PIVOT_Y / 2, z);
+        grp.add(post);
+      });
+
+      S.rod = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.011, 0.011, 1, 10),
+        new THREE.MeshBasicMaterial({ color: 0xcfe6f0, transparent: true, opacity: 0.75 })
+      );
+      grp.add(S.rod);
+
+      S.bob = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 32, 24),
+        new THREE.MeshPhysicalMaterial({ color: 0xf8a978, emissive: 0x8a3d12, emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.25, clearcoat: 1 })
+      );
+      grp.add(S.bob);
+
+      /* 地面网格 */
+      const grid = new THREE.GridHelper(12, 12, 0x2b3f4b, 0x172530);
+      grid.material.transparent = true; grid.material.opacity = 0.35;
+      grp.add(grid);
+
+      /* 平衡位置虚线 */
+      const dashMat = new THREE.LineDashedMaterial({ color: 0x5eead4, dashSize: 0.08, gapSize: 0.07, transparent: true, opacity: 0.28 });
+      const vl = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, PIVOT_Y, 0), new THREE.Vector3(0, 0, 0)
+      ]), dashMat);
+      vl.computeLineDistances();
+      grp.add(vl);
+
+      S.labL = label(host, 'r', 'L');
+      S.labT = label(host, 'w', '');
+    },
+
+    reset(P, S){
+      S.th = P.amp * Math.PI / 180;
+      S.om = 0;
+      S.t = 0;
+      S.thPrev = S.th;
+      S.lastCross = null;
+      S.Tm = null;
+      S.hist = [];
+      S.lastSample = -1;
+    },
+
+    step(dt, P, S){
+      const w2 = P.g / P.L;
+      S.om += -w2 * Math.sin(S.th) * dt;
+      S.th += S.om * dt;
+      S.t += dt;
+
+      if (S.thPrev * S.th < 0){
+        if (S.lastCross !== null){
+          const per = 2 * (S.t - S.lastCross);
+          S.Tm = (S.Tm === null) ? per : S.Tm * 0.82 + per * 0.18;
+        }
+        S.lastCross = S.t;
+      }
+      S.thPrev = S.th;
+
+      if (S.t - S.lastSample > 0.02){
+        S.hist.push([S.t, S.th * 180 / Math.PI]);
+        if (S.hist.length > 900) S.hist.shift();
+        S.lastSample = S.t;
+      }
+    },
+
+    draw(P, S){
+      const pivot = new THREE.Vector3(0, PIVOT_Y, 0);
+      const bob = new THREE.Vector3(Math.sin(S.th) * P.L, PIVOT_Y - Math.cos(S.th) * P.L, 0);
+      S.bob.position.copy(bob);
+      const mid = pivot.clone().add(bob).multiplyScalar(0.5);
+      S.rod.position.copy(mid);
+      S.rod.scale.set(1, P.L, 1);
+      S.rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bob.clone().sub(pivot).normalize());
+
+      S.labL.textContent = 'L = ' + P.L.toFixed(2) + ' m';
+      place(S.labL, mid.x + 0.14, mid.y + 0.06, 0, true);
+      S.labT.textContent = 'T = ' + (2 * Math.PI * Math.sqrt(P.L / P.g)).toFixed(2) + ' s';
+      place(S.labT, bob.x, bob.y - 0.26, 0, true);
+    },
+
+    read(P, S){
+      const Tth = 2 * Math.PI * Math.sqrt(P.L / P.g);
+      const v = Math.abs(S.om) * P.L;
+      const vmax = Math.sqrt(2 * P.g * P.L * (1 - Math.cos(P.amp * Math.PI / 180)));
+      const err = S.Tm ? (S.Tm - Tth) / Tth * 100 : null;
+      return [
+        ['理论周期 T = 2π√(L/g)', Tth.toFixed(2), 's', 'good'],
+        ['实测周期 T′', S.Tm === null ? '测量中…' : S.Tm.toFixed(2), 's'],
+        ['相对偏差', err === null ? '—' : (err > 0 ? '+' : '') + err.toFixed(1) + '%', '', err !== null && Math.abs(err) > 1.5 ? 'warn' : 'good'],
+        ['当前摆角 θ', (S.th * 180 / Math.PI).toFixed(1), '°'],
+        ['线速度 v', v.toFixed(2), 'm/s'],
+        ['最大速度 v<sub>max</sub>', vmax.toFixed(2), 'm/s']
+      ];
+    },
+
+    charts: [
+      {
+        title: '摆角—时间曲线', tag: 'θ — t',
+        note: '小角度时接近正弦；摆角越大，实测周期越偏离 <b>2π√(L/g)</b>——这正是单摆等时性的适用条件。',
+        draw(ctx, w, h, P, S){
+          const span = 8;
+          const t1 = Math.max(span, S.t);
+          const x0 = t1 - span;
+          const pts = S.hist.filter((p) => p[0] >= x0).map((p) => [p[0] - x0, p[1]]);
+          plot(ctx, w, h, {
+            x0: 0, x1: span, y0: -40, y1: 40, xl: 't / s →', yl: 'θ / °',
+            series: [{ pts: pts, color: '#5eead4', w: 2, glow: true }],
+            dots: pts.length ? [{ x: pts[pts.length - 1][0], y: pts[pts.length - 1][1], color: '#f8a978', r: 4.5 }] : []
+          });
+        }
+      }
+    ],
+
+    formula: 'T = 2π√(L / g) &nbsp;&nbsp;&nbsp; θ(t) = θ₀·cos(ωt)，ω = √(g/L)',
+
+    notes: [
+      ['周期只跟摆长和 g 有关', '小角度（一般 θ₀ < 5°～10°）时单摆做简谐运动，周期 T = 2π√(L/g)：与摆球质量、与振幅都无关，只由摆长和重力加速度决定。'],
+      ['为什么摆角大就变慢', '严格的回复力是 mg·sinθ，而简谐近似用的是 mg·θ。角度一大，sinθ 明显小于 θ，回复力“不够用”，周期随之变长。把 θ₀ 调到 35° 看实测值比理论值大多少。'],
+      ['g 值实验', '把 g 调成 1.6（月球）或 3.7（火星），周期立刻变长——这就是用单摆测重力加速度的原理：g = 4π²L/T²。'],
+      ['动手试试', '保持 g = 9.8，把摆长从 0.5 m 拉到 2.0 m，看周期是不是按 √L 的比例变长（4 倍摆长 → 2 倍周期）。']
+    ]
+  });
+})();
+
+/* ================= ④ 抛体运动 ================= */
+(function(){
+  const SC = 0.42;                    /* 世界单位 / 米 */
+  const RAD = (d) => d * Math.PI / 180;
+  function calc(P){
+    const th = RAD(P.theta);
+    const vx = P.v0 * Math.cos(th), vy = P.v0 * Math.sin(th);
+    const T = 2 * vy / G;
+    return { th, vx, vy, T, R: vx * T, H: vy * vy / (2 * G) };
+  }
+  defExp({
+    id: 'projectile',
+    name: '抛体运动',
+    tag: '二维运动 · 速度分解',
+    cam: { pos: [4.9, 3.7, 9.0], target: [3.0, 1.0, 0], min: 3, max: 40 },
+    hint: '改初速和抛射角，看轨迹怎么变',
+    hint2: '青=完整轨迹 黄=速度矢量 橙=小球',
+    params: [
+      { k: 'v0', label: '初速度 v₀', min: 4, max: 18, step: 0.5, val: 12, unit: 'm/s' },
+      { k: 'theta', label: '抛射角 θ', min: 15, max: 80, step: 1, val: 45, unit: '°' }
+    ],
+
+    init(P, S, grp, host){
+      const grid = new THREE.GridHelper(20, 20, 0x2b3f4b, 0x172530);
+      grid.material.transparent = true; grid.material.opacity = 0.4;
+      grid.position.x = 3.2;
+      grp.add(grid);
+
+      /* 发射台 */
+      const pad = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.22, 0.1, 24),
+        new THREE.MeshPhysicalMaterial({ color: 0x546e7e, roughness: 0.5, metalness: 0.3 })
+      );
+      pad.position.y = 0.05;
+      grp.add(pad);
+
+      S.ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.17, 26, 18),
+        new THREE.MeshStandardMaterial({ color: 0xf8a978, emissive: 0xa8481a, emissiveIntensity: 0.55, roughness: 0.4, metalness: 0.05 })
+      );
+      grp.add(S.ball);
+
+      /* 完整轨迹（暗）与已飞过（亮） */
+      const geoAll = new THREE.BufferGeometry();
+      geoAll.setAttribute('position', new THREE.BufferAttribute(new Float32Array(240 * 3), 3));
+      S.lineAll = new THREE.Line(geoAll, new THREE.LineBasicMaterial({
+        color: 0x5eead4, transparent: true, opacity: 0.5, depthTest: false
+      }));
+      S.lineAll.renderOrder = 15;
+      grp.add(S.lineAll);
+
+      const geoNow = new THREE.BufferGeometry();
+      geoNow.setAttribute('position', new THREE.BufferAttribute(new Float32Array(240 * 3), 3));
+      S.lineNow = new THREE.Line(geoNow, new THREE.LineBasicMaterial({
+        color: 0x5eead4, transparent: true, opacity: 0.95, depthTest: false
+      }));
+      S.lineNow.renderOrder = 16;
+      grp.add(S.lineNow);
+
+      S.arrowV = vecArrow(0xffd166, 0.036);
+      S.arrowV.setLen(0.8);
+      grp.add(S.arrowV);
+
+      /* 落点圈 */
+      S.mark = new THREE.Mesh(
+        new THREE.RingGeometry(0.12, 0.17, 32),
+        new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
+      );
+      S.mark.rotation.x = -Math.PI / 2;
+      S.mark.position.y = 0.012;
+      grp.add(S.mark);
+
+      S.labH = label(host, 'w', '');
+      S.labV = label(host, 'c', '');
+      S.labR = label(host, 'g', '');
+    },
+
+    reset(P, S){
+      S.t = 0; S.landed = false; S.n = 0;
+      const c = calc(P);
+      const pos = S.lineAll.geometry.attributes.position;
+      for (let i = 0; i < 240; i++){
+        const t = c.T * i / 239;
+        pos.setXYZ(i, c.vx * t * SC, Math.max(0, (c.vy * t - 0.5 * G * t * t)) * SC, 0);
+      }
+      pos.needsUpdate = true;
+      S.lineAll.geometry.computeBoundingSphere();
+      S.total = 240;
+    },
+
+    step(dt, P, S){
+      if (S.landed) return;
+      const c = calc(P);
+      S.t += dt;
+      if (S.t >= c.T){ S.t = c.T; S.landed = true; }
+    },
+
+    draw(P, S){
+      const c = calc(P);
+      const t = S.t;
+      const x = c.vx * t, y = c.vy * t - 0.5 * G * t * t;
+      S.ball.position.set(x * SC, Math.max(0.03, y * SC), 0);
+
+      /* 已飞过轨迹 */
+      const n = Math.max(2, Math.min(240, Math.round(240 * (S.t / Math.max(0.01, c.T)))));
+      S.lineNow.geometry.setDrawRange(0, n);
+      S.lineAll.visible = true;
+
+      const vx = c.vx, vy = c.vy - G * t;
+      const v = Math.hypot(vx, vy);
+      S.arrowV.position.copy(S.ball.position);
+      S.arrowV.aim(new THREE.Vector3(vx, vy, 0));
+      S.arrowV.setLen(clamp(v * 0.115, 0.5, 2.6));
+
+      S.mark.position.set(c.R * SC, 0.012, 0);
+
+      place(S.labH, S.ball.position.x - 0.02, S.ball.position.y + 0.42, 0, true);
+      S.labH.textContent = 'h = ' + Math.max(0, y).toFixed(1) + ' m';
+      place(S.labV, S.ball.position.x + 0.16, S.ball.position.y - 0.14, 0, true);
+      S.labV.textContent = 'v = ' + v.toFixed(1) + ' m/s';
+      S.labR.textContent = '射程 ' + c.R.toFixed(1) + ' m';
+      place(S.labR, c.R * SC, 0.06, 0, true);
+    },
+
+    read(P, S){
+      const c = calc(P);
+      const t = S.t;
+      const x = c.vx * t, y = c.vy * t - 0.5 * G * t * t;
+      const v = Math.hypot(c.vx, c.vy - G * t);
+      return [
+        ['水平分速 v<sub>x</sub> = v₀cosθ', c.vx.toFixed(2), 'm/s'],
+        ['竖直分速 v<sub>y</sub> = v₀sinθ', c.vy.toFixed(2), 'm/s'],
+        ['飞行时间 T = 2v₀sinθ/g', c.T.toFixed(2), 's', 'good'],
+        ['射程 R = v₀²sin2θ/g', c.R.toFixed(2), 'm', 'good'],
+        ['最大高度 H', c.H.toFixed(2), 'm'],
+        ['当前时刻 t', t.toFixed(2), 's'],
+        ['当前高度 h', Math.max(0, y).toFixed(2), 'm'],
+        ['当前速度 v', v.toFixed(2), 'm/s', 'warn']
+      ];
+    },
+
+    charts: [
+      {
+        title: '飞行轨迹', tag: 'y — x',
+        note: '水平方向是匀速直线运动，竖直方向是匀变速——两个方向各自独立，合成起来就是一条抛物线。',
+        draw(ctx, w, h, P, S){
+          const c = calc(P);
+          const pts = [];
+          for (let i = 0; i <= 90; i++){
+            const t = c.T * i / 90;
+            pts.push([c.vx * t, Math.max(0, c.vy * t - 0.5 * G * t * t)]);
+          }
+          const t = S.t;
+          const cx = c.vx * t, cy = Math.max(0, c.vy * t - 0.5 * G * t * t);
+          plot(ctx, w, h, {
+            x0: 0, x1: Math.max(2, c.R * 1.06), y0: 0, y1: Math.max(1, c.H * 1.2),
+            xl: 'x / m →', yl: 'y / m',
+            series: [{ pts: pts, color: '#5eead4', w: 2, glow: true, fill: 'rgba(94,234,212,.13)' }],
+            dots: [{ x: cx, y: cy, color: '#f8a978', r: 5, halo: true }]
+          });
+        }
+      },
+      {
+        title: '射程—抛射角', tag: 'R — θ',
+        note: 'R = v₀²sin2θ/g 在 <b>45°</b> 处取到最大值；互余的两个角（30° 与 60°）射程相同，这一点在标枪和投篮里都能用上。',
+        draw(ctx, w, h, P, S){
+          const pts = [];
+          for (let d = 10; d <= 85; d++){
+            pts.push([d, P.v0 * P.v0 * Math.sin(RAD(2 * d)) / G]);
+          }
+          const rmax = P.v0 * P.v0 / G;
+          plot(ctx, w, h, {
+            x0: 10, x1: 85, y0: 0, y1: rmax * 1.08, xl: 'θ / ° →', yl: 'R / m',
+            series: [{ pts: pts, color: '#5eead4', w: 2, glow: true, fill: 'rgba(94,234,212,.12)' }],
+            vlines: [{ x: 45, color: 'rgba(248,169,120,.45)', label: '45°' }],
+            dots: [{ x: P.theta, y: P.v0 * P.v0 * Math.sin(RAD(2 * P.theta)) / G, color: '#f8a978', r: 5, halo: true }]
+          });
+        }
+      }
+    ],
+
+    formula: 'x = v₀cosθ·t &nbsp;&nbsp; y = v₀sinθ·t − ½gt² &nbsp;&nbsp; R = v₀²sin2θ / g &nbsp;&nbsp; H = v₀²sin²θ / 2g',
+
+    notes: [
+      ['运动分解', '抛体运动可以拆成两个独立的一维运动：水平方向没有力，做匀速直线运动；竖直方向只受重力，做匀变速运动。两个方向共用同一个时间 t，这就是「分解」的全部内容。'],
+      ['轨迹为什么是抛物线', '把 x = v₀cosθ·t 解出 t 代进 y 的表达式，会得到 y = x·tanθ − gx²/(2v₀²cos²θ)，这是一个关于 x 的二次函数，所以轨迹一定是抛物线。'],
+      ['45° 最远', '射程 R = v₀²sin2θ/g 只跟初速和角度有关。sin2θ 在 θ = 45° 时等于 1，射程最大；θ 与 90°−θ 给出同一个 sin2θ，所以射程相同、但大角度的飞行时间更长。'],
+      ['动手试试', '固定 v₀ = 12 m/s，把角度从 30° 拖到 60°，看射程读数是不是基本不变；再把 v₀ 翻倍，射程会变成原来的 4 倍——因为 R 与 v₀² 成正比。']
+    ]
+  });
+})();
+
+/* ================= ⑤ 杠杆平衡 ================= */
+(function(){
+  const HALF = 2.2;         /* 横杆半长 */
+  const PIVOT_Y = 1.35;
+  const M_ROD = 4;          /* 杆质量 */
+  const LIM = 0.2;          /* 触地角 */
+  function torque(P){ return P.m1 * G * P.L1 - P.m2 * G * P.L2; }
+  function inertia(P){ return P.m1 * P.L1 * P.L1 + P.m2 * P.L2 * P.L2 + M_ROD * (4 * HALF * HALF) / 12; }
+  defExp({
+    id: 'lever',
+    name: '杠杆平衡',
+    tag: '力矩 · 转动',
+    cam: { pos: [0.6, 2.2, 6.6], target: [0, 1.4, 0], min: 2.4, max: 22 },
+    hint: '挪挂点和配重，让杆重新水平',
+    hint2: '橙=重物 青=支点 黄=力矩方向',
+    params: [
+      { k: 'L1', label: '左挂点 L₁', min: 0.3, max: 1.9, step: 0.05, val: 1.4, unit: 'm' },
+      { k: 'm1', label: '左质量 m₁', min: 0.5, max: 5, step: 0.1, val: 2, unit: 'kg' },
+      { k: 'L2', label: '右挂点 L₂', min: 0.3, max: 1.9, step: 0.05, val: 1.4, unit: 'm' },
+      { k: 'm2', label: '右质量 m₂', min: 0.5, max: 5, step: 0.1, val: 2, unit: 'kg' }
+    ],
+
+    init(P, S, grp, host){
+      const grid = new THREE.GridHelper(16, 16, 0x2b3f4b, 0x172530);
+      grid.material.transparent = true; grid.material.opacity = 0.3;
+      grp.add(grid);
+
+      /* 支架 */
+      const standMat = new THREE.MeshPhysicalMaterial({ color: 0x546e7e, roughness: 0.5, metalness: 0.35 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.9), standMat);
+      base.position.y = 0.05;
+      grp.add(base);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, PIVOT_Y, 20), standMat);
+      col.position.y = PIVOT_Y / 2;
+      grp.add(col);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.22, 20), standMat);
+      tip.position.y = PIVOT_Y - 0.06;
+      grp.add(tip);
+
+      /* 横杆 */
+      S.rod = new THREE.Group();
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(HALF * 2, 0.09, 0.2),
+        new THREE.MeshPhysicalMaterial({ color: 0x93a9b8, roughness: 0.45, metalness: 0.4 })
+      );
+      S.rod.add(bar);
+      /* 刻度点 */
+      for (let i = -4; i <= 4; i++){
+        if (i === 0) continue;
+        const d = new THREE.Mesh(
+          new THREE.SphereGeometry(0.022, 10, 8),
+          new THREE.MeshBasicMaterial({ color: 0x7fe6d8, transparent: true, opacity: 0.55 })
+        );
+        d.position.set(i * 0.5, 0.075, 0);
+        S.rod.add(d);
+      }
+      S.rod.position.y = PIVOT_Y;
+      grp.add(S.rod);
+
+      /* 两个重物 */
+      const blockMat = (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.35, metalness: 0.2, clearcoat: 0.8 });
+      S.w1 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), blockMat(0xf8a978));
+      S.w2 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), blockMat(0x7fb2f8));
+      grp.add(S.w1); grp.add(S.w2);
+
+      /* 吊线 */
+      const wireMat = new THREE.MeshBasicMaterial({ color: 0xcfe6f0, transparent: true, opacity: 0.7 });
+      S.wr1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), wireMat);
+      S.wr2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), wireMat);
+      grp.add(S.wr1); grp.add(S.wr2);
+
+      S.pivotDot = glowDot(0x5eead4, 0.09, false);
+      S.pivotDot.position.set(0, PIVOT_Y, 0);
+      grp.add(S.pivotDot);
+
+      S.lab1 = label(host, 'g', '');
+      S.lab2 = label(host, 'g', '');
+      S.labS = label(host, 'c', '');
+    },
+
+    reset(P, S){ S.phi = 0; S.om = 0; },
+
+    step(dt, P, S){
+      const I = inertia(P);
+      const a = torque(P) / I;
+      S.om += (a - 2.6 * S.om) * dt;
+      S.phi += S.om * dt;
+      if (S.phi > LIM){ S.phi = LIM; S.om = 0; }
+      if (S.phi < -LIM){ S.phi = -LIM; S.om = 0; }
+    },
+
+    draw(P, S){
+      S.rod.rotation.z = S.phi;
+      const rot = (x, y) => new THREE.Vector3(
+        x * Math.cos(S.phi) - y * Math.sin(S.phi),
+        PIVOT_Y + x * Math.sin(S.phi) + y * Math.cos(S.phi),
+        0
+      );
+      const p1 = rot(-P.L1, -0.36), p2 = rot(P.L2, -0.36);
+      S.w1.position.copy(p1);
+      S.w2.position.copy(p2);
+      S.w1.rotation.z = S.phi;
+      S.w2.rotation.z = S.phi;
+
+      const hang = (wire, from, to) => {
+        const dir = to.clone().sub(from);
+        wire.position.copy(from.clone().add(to).multiplyScalar(0.5));
+        wire.scale.y = Math.max(0.02, dir.length());
+        wire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      };
+      hang(S.wr1, rot(-P.L1, 0), p1.clone().add(new THREE.Vector3(0, 0.2, 0)));
+      hang(S.wr2, rot(P.L2, 0), p2.clone().add(new THREE.Vector3(0, 0.2, 0)));
+
+      S.lab1.textContent = 'm₁ = ' + P.m1.toFixed(1) + ' kg';
+      place(S.lab1, p1.x, p1.y - 0.32, 0, true);
+      S.lab2.textContent = 'm₂ = ' + P.m2.toFixed(1) + ' kg';
+      place(S.lab2, p2.x, p2.y - 0.32, 0, true);
+
+      const tau = torque(P);
+      const st = Math.abs(tau) < 1.2 ? '水平平衡' : (tau > 0 ? '左端下沉' : '右端下沉');
+      S.labS.textContent = 'Στ = ' + (tau > 0 ? '+' : '') + tau.toFixed(1) + ' N·m';
+      place(S.labS, 0, PIVOT_Y + 0.42, 0, true);
+    },
+
+    read(P, S){
+      const tl = P.m1 * G * P.L1, tr = P.m2 * G * P.L2;
+      const tau = tl - tr;
+      const need = P.m1 * P.L1 / P.L2;
+      const bal = Math.abs(tau) < 1.2;
+      return [
+        ['左力矩 τ₁ = m₁gL₁', tl.toFixed(1), 'N·m'],
+        ['右力矩 τ₂ = m₂gL₂', tr.toFixed(1), 'N·m'],
+        ['净力矩 Στ', (tau > 0 ? '+' : '') + tau.toFixed(1), 'N·m', bal ? 'good' : 'warn'],
+        ['平衡所需 m₂', need.toFixed(2), 'kg', 'good'],
+        ['当前倾角 φ', (S.phi * 180 / Math.PI).toFixed(1), '°'],
+        ['状态', bal ? '力矩平衡' : (tau > 0 ? '左边重，左端下沉' : '右边重，右端下沉'), '', bal ? 'good' : 'warn']
+      ];
+    },
+
+    charts: [
+      {
+        title: '净力矩—右质量', tag: 'Στ — m₂',
+        note: '固定 L₁、m₁、L₂ 时，净力矩随 m₂ 线性下降，穿过零点的位置就是平衡所需的配重 m₂ = m₁L₁/L₂。',
+        draw(ctx, w, h, P, S){
+          const k = -G * P.L2, b = P.m1 * G * P.L1;
+          const y0 = b + k * 0.5, y1 = b + k * 5;
+          const m = Math.max(Math.abs(y0), Math.abs(y1)) * 1.05;
+          const st = niceStep(m * 2, 4) || 10;
+          const top = Math.ceil(m / st) * st;
+          const need = P.m1 * P.L1 / P.L2;
+          plot(ctx, w, h, {
+            x0: 0.5, x1: 5, y0: -top, y1: top, xl: 'm₂ / kg →', yl: 'Στ / (N·m)',
+            series: [{ pts: [[0.5, y0], [5, y1]], color: '#5eead4', w: 2, glow: true }],
+            vlines: [{ x: clamp(need, 0.5, 5), color: 'rgba(248,169,120,.4)', label: need < 0.5 || need > 5 ? '' : 'm₂=' + need.toFixed(2) }],
+            dots: [{ x: P.m2, y: b + k * P.m2, color: '#f8a978', r: 5, halo: true }]
+          });
+        }
+      }
+    ],
+
+    formula: 'τ = F·L &nbsp;&nbsp; m₁gL₁ = m₂gL₂ &nbsp;&nbsp; ⟹ &nbsp; m₁L₁ = m₂L₂（杠杆平衡条件）',
+
+    notes: [
+      ['力矩是什么', '力让物体转动的效果不只取决于力有多大，还取决于作用点离转轴多远：τ = F·L，L 是力臂——转轴到力的作用线的垂直距离。同样大的力，挂在远处转得更凶。'],
+      ['杠杆平衡条件', '两个力矩大小相等、方向相反时杆保持水平：m₁gL₁ = m₂gL₂，消掉 g 就是 m₁L₁ = m₂L₂。这也是杆秤、跷跷板、剪刀的底层公式。'],
+      ['省力不省功', '动力臂比阻力臂长就能用小力撬动大重物，但作用点移动的距离会按同样比例变大——功 = 力 × 距离，能量上从来不占便宜。'],
+      ['动手试试', '把左挂点拖到 1.9 m、左质量 5 kg，算出 m₂ 应该是 5×1.9/1.4 ≈ 6.8 kg，超出了滑块范围——于是无论怎么加右边都压不住，杆会一直往左下倾。这就是「力臂不够」的直观后果。']
+    ]
+  });
+})();
+
+/* ================= ⑥ 弹簧振子 ================= */
+(function(){
+  const CEIL_Y = 3.15;
+  const L0 = 1.0;            /* 自然长度（世界≈米） */
+  function omega(P){ return Math.sqrt(P.k / P.m); }
+  function period(P){ return 2 * Math.PI / omega(P); }
+  defExp({
+    id: 'spring',
+    name: '弹簧振子',
+    tag: '简谐运动 · 能量',
+    cam: { pos: [2.6, 2.3, 3.9], target: [0, 1.85, 0], min: 1.4, max: 16 },
+    hint: '改质量与劲度，看周期和能量',
+    hint2: '青=弹簧 橙=砝码 白=平衡位置',
+    params: [
+      { k: 'm', label: '砝码质量 m', min: 0.4, max: 2.0, step: 0.05, val: 1.0, unit: 'kg' },
+      { k: 'k', label: '劲度系数 k', min: 20, max: 80, step: 1, val: 40, unit: 'N/m' },
+      { k: 'x0', label: '初始拉伸 x₀', min: 0.04, max: 0.4, step: 0.01, val: 0.25, unit: 'm' },
+      { k: 'c', label: '阻尼 c', min: 0, max: 4, step: 0.1, val: 0, unit: 'N·s/m' }
+    ],
+
+    init(P, S, grp, host){
+      const grid = new THREE.GridHelper(12, 12, 0x2b3f4b, 0x172530);
+      grid.material.transparent = true; grid.material.opacity = 0.3;
+      grp.add(grid);
+
+      const mat = new THREE.MeshPhysicalMaterial({ color: 0x546e7e, roughness: 0.5, metalness: 0.35 });
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.09, 0.34), mat);
+      beam.position.set(0, CEIL_Y, 0);
+      grp.add(beam);
+      [-0.44, 0.44].forEach((x) => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.09, CEIL_Y, 0.09), mat);
+        p.position.set(x, CEIL_Y / 2, 0);
+        grp.add(p);
+      });
+
+      /* 弹簧：折线 */
+      const N = 260;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 3), 3));
+      S.coil = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.9 }));
+      S.coilN = N;
+      grp.add(S.coil);
+
+      S.bob = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.26, 0.26, 0.3, 28),
+        new THREE.MeshPhysicalMaterial({ color: 0xf8a978, emissive: 0x8a3d12, emissiveIntensity: 0.32, roughness: 0.3, metalness: 0.35, clearcoat: 0.9 })
+      );
+      grp.add(S.bob);
+
+      S.hook = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 0.16, 12),
+        new THREE.MeshBasicMaterial({ color: 0xcfe6f0 })
+      );
+      grp.add(S.hook);
+
+      /* 平衡位置虚线 */
+      S.eqLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1.15, 0, 0), new THREE.Vector3(1.15, 0, 0)]),
+        new THREE.LineDashedMaterial({ color: 0xdfeaf2, dashSize: 0.06, gapSize: 0.06, transparent: true, opacity: 0.35 })
+      );
+      S.eqLine.computeLineDistances();
+      grp.add(S.eqLine);
+
+      S.labX = label(host, 'w', '');
+      S.labT = label(host, 'c', '');
+      S.labE = label(host, 'g', '');
+    },
+
+    reset(P, S){
+      S.x = P.x0; S.v = 0; S.t = 0;
+      S.hist = []; S.last = -1; S.lastCross = null; S.Tm = null; S.prev = P.x0;
+      S.E0 = 0.5 * P.k * P.x0 * P.x0;
+    },
+
+    step(dt, P, S){
+      const w2 = P.k / P.m;
+      const a = -w2 * S.x - (P.c / P.m) * S.v;
+      S.v += a * dt;
+      S.x += S.v * dt;
+      S.t += dt;
+
+      if (S.prev * S.x < 0){
+        if (S.lastCross !== null && Math.abs(S.x) < Math.abs(P.x0) * 0.9){
+          const per = 2 * (S.t - S.lastCross);
+          S.Tm = S.Tm === null ? per : S.Tm * 0.8 + per * 0.2;
+        }
+        S.lastCross = S.t;
+      }
+      S.prev = S.x;
+
+      if (S.t - S.last > 0.02){
+        S.hist.push([S.t, S.x]);
+        if (S.hist.length > 1200) S.hist.shift();
+        S.last = S.t;
+      }
+    },
+
+    draw(P, S){
+      const dEq = P.m * G / P.k;               /* 平衡伸长 */
+      const y0 = CEIL_Y - L0 - dEq;
+      const yBob = y0 - S.x;                    /* x 向下为正 */
+      S.eqLine.position.y = yBob + S.x;
+
+      /* 弹簧折线 */
+      const len = CEIL_Y - (yBob + 0.18);
+      const pos = S.coil.geometry.attributes.position;
+      const N = S.coilN, R = 0.11, turns = 9;
+      for (let i = 0; i <= N; i++){
+        const u = i / N;
+        const ang = u * turns * Math.PI * 2;
+        const rr = (i === 0 || i === N) ? 0 : R;
+        pos.setXYZ(i, Math.cos(ang) * rr, CEIL_Y - u * len, Math.sin(ang) * rr);
+      }
+      pos.needsUpdate = true;
+      S.coil.geometry.computeBoundingSphere();
+
+      S.bob.position.set(0, yBob, 0);
+      S.hook.position.set(0, yBob + 0.2, 0);
+
+      const E = 0.5 * P.k * S.x * S.x + 0.5 * P.m * S.v * S.v;
+      S.labX.textContent = 'x = ' + (S.x >= 0 ? '' : '−') + Math.abs(S.x).toFixed(2) + ' m';
+      place(S.labX, 0.62, yBob + 0.04, 0, true);
+      S.labT.textContent = 'T = ' + period(P).toFixed(2) + ' s';
+      place(S.labT, 0, yBob - 0.42, 0, true);
+      S.labE.textContent = 'E = ' + E.toFixed(2) + ' J';
+      place(S.labE, -0.62, yBob + 0.04, 0, true);
+    },
+
+    read(P, S){
+      const w = omega(P), T = period(P);
+      const E = 0.5 * P.k * S.x * S.x + 0.5 * P.m * S.v * S.v;
+      const err = S.Tm ? (S.Tm - T) / T * 100 : null;
+      return [
+        ['角频率 ω = √(k/m)', w.toFixed(2), 'rad/s'],
+        ['理论周期 T = 2π√(m/k)', T.toFixed(3), 's', 'good'],
+        ['实测周期 T′', S.Tm === null ? '测量中…' : S.Tm.toFixed(3), 's'],
+        ['相对偏差', err === null ? '—' : (err > 0 ? '+' : '') + err.toFixed(1) + '%', '', err !== null && Math.abs(err) > 2 ? 'warn' : 'good'],
+        ['位移 x', (S.x * 100).toFixed(1), 'cm', 'warn'],
+        ['速度 v', S.v.toFixed(2), 'm/s'],
+        ['总能量 E', E.toFixed(2), 'J'],
+        ['初始能量 E₀', S.E0.toFixed(2), 'J']
+      ];
+    },
+
+    charts: [
+      {
+        title: '位移—时间曲线', tag: 'x — t',
+        note: '无阻尼时是标准余弦；加上阻尼后振幅按指数包络衰减，但周期几乎不变——这就是阻尼振动。',
+        draw(ctx, w, h, P, S){
+          const span = 6;
+          const t1 = Math.max(span, S.t);
+          const x0 = t1 - span;
+          const pts = S.hist.filter((p) => p[0] >= x0).map((p) => [p[0] - x0, p[1] * 100]);
+          const amp = Math.max(4, P.x0 * 100 * 1.15);
+          plot(ctx, w, h, {
+            x0: 0, x1: span, y0: -amp, y1: amp, xl: 't / s →', yl: 'x / cm',
+            series: [{ pts: pts, color: '#5eead4', w: 2, glow: true }],
+            dots: pts.length ? [{ x: pts[pts.length - 1][0], y: pts[pts.length - 1][1], color: '#f8a978', r: 4.5 }] : []
+          });
+        }
+      }
+    ],
+
+    formula: 'ma = −kx − cv &nbsp;&nbsp; ω = √(k/m) &nbsp;&nbsp; T = 2π√(m/k) &nbsp;&nbsp; E = ½kx² + ½mv²',
+
+    notes: [
+      ['回复力与简谐', '弹簧的回复力 F = −kx 与位移成正比、方向相反，这种力下的运动一定是简谐运动：位移随时间按正弦（余弦）规律变化，周期 T = 2π√(m/k) 只由 m 和 k 决定，与振幅无关。'],
+      ['能量在两个仓库之间倒', '位移最大时速度为零、能量全在弹簧里（½kx²）；过平衡位置时弹簧恢复原长、能量全在动能里（½mv²）。有阻尼时总量不断漏掉，振幅按指数衰减。'],
+      ['为什么周期与振幅无关', '振幅大意味着路程长，但回复力也同比更大、跑得更快，两个效果恰好抵消——这就是简谐运动的等时性，摆钟能计时靠的就是它。'],
+      ['动手试试', '保持 k = 40 把 m 从 0.4 拖到 2.0，周期按 √m 增长（质量 4 倍 → 周期 2 倍）；再把阻尼 c 拖到 2 以上，看振幅怎么一段段衰减。']
+    ]
+  });
+})();
+
+/* ================= ⑦ 浮力与浮沉 ================= */
+(function(){
+  const A = 0.62;                  /* 立方体边长（世界） */
+  const SIDE = 0.1;                /* 物理边长 0.1 m */
+  const VOL = SIDE * SIDE * SIDE;
+  const TANK_W = 2.5, TANK_D = 1.7, TANK_H = 1.95;
+  const Y_SURF = 1.5, Y_BOT = 0.02;
+  defExp({
+    id: 'buoyancy',
+    name: '浮力与浮沉',
+    tag: '阿基米德 · 二力平衡',
+    cam: { pos: [2.7, 2.35, 3.7], target: [0, 1.0, 0], min: 1.6, max: 18 },
+    hint: '改两种密度，看它漂起来还是沉下去',
+    hint2: '青=液体 橙=物体 白线=水面',
+    params: [
+      { k: 'rho', label: '物体密度 ρ物', min: 0.1, max: 2.0, step: 0.02, val: 0.6, unit: 'g/cm³' },
+      { k: 'rhoL', label: '液体密度 ρ液', min: 0.6, max: 1.4, step: 0.02, val: 1.0, unit: 'g/cm³' }
+    ],
+
+    init(P, S, grp, host){
+      const glass = new THREE.MeshPhysicalMaterial({
+        color: 0x8fd6e8, transparent: true, opacity: 0.1, roughness: 0.08,
+        metalness: 0, side: THREE.DoubleSide, depthWrite: false
+      });
+      const walls = [
+        [TANK_W, TANK_H, 0.03, [0, TANK_H / 2, -TANK_D / 2]],
+        [TANK_W, TANK_H, 0.03, [0, TANK_H / 2, TANK_D / 2]],
+        [0.03, TANK_H, TANK_D, [-TANK_W / 2, TANK_H / 2, 0]],
+        [0.03, TANK_H, TANK_D, [TANK_W / 2, TANK_H / 2, 0]],
+        [TANK_W, 0.03, TANK_D, [0, 0, 0]]
+      ];
+      walls.forEach((w) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w[0], w[1], w[2]), glass);
+        m.position.set(w[3][0], w[3][1], w[3][2]);
+        m.renderOrder = 3;
+        grp.add(m);
+      });
+
+      /* 水 */
+      S.water = new THREE.Mesh(
+        new THREE.BoxGeometry(TANK_W - 0.06, Y_SURF, TANK_D - 0.06),
+        new THREE.MeshPhysicalMaterial({
+          color: 0x2ec4b6, transparent: true, opacity: 0.26, roughness: 0.15,
+          metalness: 0, depthWrite: false, side: THREE.DoubleSide
+        })
+      );
+      S.water.position.y = Y_SURF / 2;
+      S.water.renderOrder = 4;
+      grp.add(S.water);
+
+      S.surf = new THREE.Mesh(
+        new THREE.PlaneGeometry(TANK_W - 0.06, TANK_D - 0.06),
+        new THREE.MeshBasicMaterial({ color: 0x9dfff0, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })
+      );
+      S.surf.rotation.x = -Math.PI / 2;
+      S.surf.position.y = Y_SURF;
+      S.surf.renderOrder = 6;
+      grp.add(S.surf);
+
+      S.blk = new THREE.Mesh(
+        new THREE.BoxGeometry(A, A, A),
+        new THREE.MeshPhysicalMaterial({ color: 0xf8a978, roughness: 0.32, metalness: 0.2, clearcoat: 0.9, emissive: 0x8a3d12, emissiveIntensity: 0.25 })
+      );
+      S.blk.renderOrder = 5;
+      grp.add(S.blk);
+
+      /* 水面刻度 */
+      const grid = new THREE.GridHelper(10, 10, 0x2b3f4b, 0x172530);
+      grid.material.transparent = true; grid.material.opacity = 0.25;
+      grid.position.y = -0.01;
+      grp.add(grid);
+
+      S.labF = label(host, 'c', '');
+      S.labG = label(host, 'g', '');
+      S.labS = label(host, 'w', '水面');
+    },
+
+    reset(P, S){ S.y = Y_SURF + 1.0; },
+
+    step(dt, P, S){
+      const f = clamp(P.rho / P.rhoL, 0, 1);
+      const sink = P.rho >= P.rhoL;
+      const tgt = sink ? Y_BOT + A / 2 : Y_SURF + A / 2 - f * A;
+      S.y += (tgt - S.y) * Math.min(1, dt * 3.2);
+    },
+
+    draw(P, S){
+      const f = clamp(P.rho / P.rhoL, 0, 1);
+      S.blk.position.set(0, S.y, 0);
+
+      /* 浸没部分着色 */
+      const wl = Y_SURF;
+      const inWater = clamp((S.y + A / 2 - wl), 0, A) / A;
+      S.blk.material.emissiveIntensity = 0.2 + inWater * 0.6;
+      const buoy = P.rhoL * 1000 * G * VOL * f;
+      const wt = P.rho * 1000 * G * VOL;
+
+      S.labF.textContent = 'F浮 = ' + buoy.toFixed(2) + ' N';
+      S.labG.textContent = 'G = ' + wt.toFixed(2) + ' N';
+      place(S.labF, A * 0.85, S.y + 0.06, 0, true);
+      place(S.labG, -A * 0.95, S.y + 0.06, 0, true);
+      place(S.labS, TANK_W / 2 - 0.16, wl + 0.1, 0, true);
+    },
+
+    read(P, S){
+      const f = clamp(P.rho / P.rhoL, 0, 1);
+      const buoy = P.rhoL * 1000 * G * VOL * f;
+      const wt = P.rho * 1000 * G * VOL;
+      const ratio = P.rho / P.rhoL;
+      const sink = P.rho >= P.rhoL;
+      const state = ratio > 1.005 ? '下沉（沉底）' : (ratio > 0.995 ? '悬浮（任意位置）' : '漂浮');
+      return [
+        ['密度比 ρ物/ρ液', ratio.toFixed(2), ''],
+        ['浸没体积比例', (f * 100).toFixed(0), '%', 'warn'],
+        ['浮力 F<sub>浮</sub> = ρ液gV排', buoy.toFixed(2), 'N', 'good'],
+        ['重力 G = ρ物gV', wt.toFixed(2), 'N'],
+        ['净力 F<sub>浮</sub> − G', (buoy - wt).toFixed(2), 'N', Math.abs(buoy - wt) < 0.01 ? 'good' : 'warn'],
+        ['状态', state, '', sink ? 'warn' : 'good']
+      ];
+    },
+
+    charts: [
+      {
+        title: '浸没比例—密度比', tag: 'V排/V — ρ物/ρ液',
+        note: 'ρ物 &lt; ρ液 时物体只浸入一部分，浸没比例恰好等于密度比；ρ物 ≥ ρ液 时被全部压入水中还托不住，于是下沉。',
+        draw(ctx, w, h, P, S){
+          const pts = [];
+          for (let i = 0; i <= 40; i++){
+            const r = i * 0.05;
+            pts.push([r, Math.min(1, r) * 100]);
+          }
+          const ratio = P.rho / P.rhoL;
+          plot(ctx, w, h, {
+            x0: 0, x1: 2, y0: 0, y1: 105, xl: 'ρ物/ρ液 →', yl: '浸没 %',
+            series: [{ pts: pts, color: '#5eead4', w: 2, glow: true, fill: 'rgba(94,234,212,.13)' }],
+            vlines: [{ x: 1, color: 'rgba(248,169,120,.45)', label: 'ρ物=ρ液' }],
+            dots: [{ x: clamp(ratio, 0, 2), y: Math.min(1, ratio) * 100, color: '#f8a978', r: 5, halo: true }]
+          });
+        }
+      }
+    ],
+
+    formula: 'F<sub>浮</sub> = ρ<sub>液</sub> g V<sub>排</sub> &nbsp;&nbsp; 漂浮时 F<sub>浮</sub> = G &nbsp;⟹&nbsp; V<sub>排</sub>/V = ρ<sub>物</sub>/ρ<sub>液</sub>',
+
+    notes: [
+      ['阿基米德原理', '浸在液体里的物体受到的浮力，等于它排开的那部分液体所受的重力：F浮 = ρ液·g·V排。注意 V排 是「排开液体的体积」，也就是物体浸在液面以下的那部分体积，不是物体的总体积。'],
+      ['浮沉的判据', '比较浮力与重力：ρ物 &lt; ρ液 时物体只需浸入一部分就能让浮力等于重力，于是漂浮；ρ物 = ρ液 时全部浸入才平衡，可以停在任何深度（悬浮）；ρ物 &gt; ρ液 时即使全部浸入浮力也不够，物体沉底。'],
+      ['轮船为什么能浮', '钢铁密度约 7.8 g/cm³，做成空心船体后整体平均密度只有 0.3 左右：排开大量水的体积很小，就已经抵得上整条船的重力。铁块沉、铁船浮，差别只在「平均密度」。'],
+      ['动手试试', '把物体密度拖到 0.5、液体密度拖到 1.0，浸没比例应该正好 50%；再把液体密度调到 0.8，物体反而沉下去——同一个物体，换一种液体结论就变了，这就是密度计要分刻度的原因。']
+    ]
+  });
+})();
+
+/* ================= ⑧ 一维碰撞 ================= */
+(function(){
+  const XMIN = -5.4, XMAX = 5.4;
+  const rad = (m) => 0.2 * Math.cbrt(m);
+  function after(P){
+    const M = P.m1 + P.m2, d = P.v1 - P.v2;
+    return {
+      v1: (P.m1 * P.v1 + P.m2 * P.v2 - P.m2 * P.e * d) / M,
+      v2: (P.m1 * P.v1 + P.m2 * P.v2 + P.m1 * P.e * d) / M
+    };
+  }
+  defExp({
+    id: 'collision',
+    name: '一维碰撞',
+    tag: '动量守恒 · 恢复系数',
+    cam: { pos: [0.6, 2.35, 7.2], target: [0, 0.62, 0], min: 3, max: 26 },
+    hint: '改质量、速度和恢复系数，看碰撞结果',
+    hint2: '橙=球A 青=球B 黄=速度矢量',
+    params: [
+      { k: 'm1', label: '球 A 质量 m₁', min: 0.5, max: 5, step: 0.1, val: 2, unit: 'kg' },
+      { k: 'v1', label: '球 A 初速 v₁', min: 0, max: 6, step: 0.1, val: 3, unit: 'm/s' },
+      { k: 'm2', label: '球 B 质量 m₂', min: 0.5, max: 5, step: 0.1, val: 1, unit: 'kg' },
+      { k: 'v2', label: '球 B 初速 v₂', min: -4, max: 2, step: 0.1, val: 0, unit: 'm/s' },
+      { k: 'e', label: '恢复系数 e', min: 0, max: 1, step: 0.05, val: 1, unit: '' }
+    ],
+
+    init(P, S, grp, host){
+      const railMat = new THREE.MeshPhysicalMaterial({ color: 0x546e7e, roughness: 0.5, metalness: 0.35 });
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(XMAX * 2, 0.08, 0.26), railMat);
+      rail.position.y = -0.04;
+      grp.add(rail);
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0x7fe6d8, transparent: true, opacity: 0.35 });
+      [[-0.13], [0.13]].forEach((zz) => {
+        grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(-XMAX, 0.005, zz[0]), new THREE.Vector3(XMAX, 0.005, zz[0])
+        ]), edgeMat));
+      });
+
+      S.b1 = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 30, 22),
+        new THREE.MeshPhysicalMaterial({ color: 0xf8a978, emissive: 0x8a3d12, emissiveIntensity: 0.4, roughness: 0.28, metalness: 0.3, clearcoat: 1 })
+      );
+      S.b2 = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 30, 22),
+        new THREE.MeshPhysicalMaterial({ color: 0x5eead4, emissive: 0x0d5c52, emissiveIntensity: 0.45, roughness: 0.28, metalness: 0.3, clearcoat: 1 })
+      );
+      grp.add(S.b1); grp.add(S.b2);
+
+      S.arrow1 = vecArrow(0xffd166, 0.032);
+      S.arrow2 = vecArrow(0xffd166, 0.032);
+      grp.add(S.arrow1); grp.add(S.arrow2);
+
+      S.flash = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: GLOW, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
+      }));
+      S.flash.scale.setScalar(1.6);
+      grp.add(S.flash);
+
+      S.lab1 = label(host, 'g', '');
+      S.lab2 = label(host, 'g', '');
+      S.labP = label(host, 'c', '');
+    },
+
+    reset(P, S){
+      S.x1 = -2.7; S.x2 = 1.3;
+      S.v1 = P.v1; S.v2 = P.v2;
+      S.hit = 0; S.lastB = null; S.lastA = null;
+      S.flashT = 0;
+    },
+
+    step(dt, P, S){
+      S.x1 += S.v1 * dt;
+      S.x2 += S.v2 * dt;
+      const r1 = rad(P.m1), r2 = rad(P.m2);
+      if (S.x2 - S.x1 <= r1 + r2 && (S.v1 - S.v2) > 0.0001){
+        const before = { v1: S.v1, v2: S.v2 };
+        const a = after({ m1: P.m1, m2: P.m2, v1: S.v1, v2: S.v2, e: P.e });
+        S.v1 = a.v1; S.v2 = a.v2;
+        S.lastA = before; S.lastB = { v1: a.v1, v2: a.v2 };
+        S.hit++;
+        S.flashT = 0.5;
+        const push = (r1 + r2 - (S.x2 - S.x1)) / 2 + 0.001;
+        S.x1 -= push; S.x2 += push;
+      }
+      if (S.flashT > 0) S.flashT = Math.max(0, S.flashT - dt * 2.6);
+
+      if (S.x1 < XMIN - 1.6 || S.x2 > XMAX + 1.6) this.reset ? null : null;
+      if (S.x1 < XMIN - 1.8 || S.x2 > XMAX + 1.8){
+        S.x1 = -2.7; S.x2 = 1.3; S.v1 = P.v1; S.v2 = P.v2; S.hit = 0; S.lastB = null; S.lastA = null;
+      }
+    },
+
+    draw(P, S){
+      const r1 = rad(P.m1), r2 = rad(P.m2);
+      S.b1.scale.setScalar(r1);
+      S.b2.scale.setScalar(r2);
+      S.b1.position.set(S.x1, r1, 0);
+      S.b2.position.set(S.x2, r2, 0);
+
+      const put = (arr, x, v, y) => {
+        arr.position.set(x, y, 0);
+        const sp = Math.abs(v);
+        arr.visible = sp > 0.05;
+        if (!arr.visible) return;
+        arr.aim(new THREE.Vector3(v >= 0 ? 1 : -1, 0, 0));
+        arr.setLen(clamp(sp * 0.26, 0.3, 1.5));
+      };
+      put(S.arrow1, S.x1, S.v1, r1 + 0.34);
+      put(S.arrow2, S.x2, S.v2, r2 + 0.34);
+
+      S.flash.position.set((S.x1 + S.x2) / 2, Math.max(r1, r2), 0);
+      S.flash.material.opacity = S.flashT * 0.85;
+
+      S.lab1.textContent = 'A ' + S.v1.toFixed(2) + ' m/s';
+      place(S.lab1, S.x1, r1 + 0.12, 0, true);
+      S.lab2.textContent = 'B ' + S.v2.toFixed(2) + ' m/s';
+      place(S.lab2, S.x2, r2 + 0.12, 0, true);
+      S.labP.textContent = 'p = ' + (P.m1 * S.v1 + P.m2 * S.v2).toFixed(2) + ' kg·m/s';
+      place(S.labP, 0, 1.55, 0, true);
+    },
+
+    read(P, S){
+      const p = P.m1 * S.v1 + P.m2 * S.v2;
+      const E = 0.5 * P.m1 * S.v1 * S.v1 + 0.5 * P.m2 * S.v2 * S.v2;
+      const E0 = 0.5 * P.m1 * P.v1 * P.v1 + 0.5 * P.m2 * P.v2 * P.v2;
+      const loss = E0 > 0.001 ? (1 - E / E0) * 100 : 0;
+      return [
+        ['球 A 速度 v₁', S.v1.toFixed(2), 'm/s', 'warn'],
+        ['球 B 速度 v₂', S.v2.toFixed(2), 'm/s'],
+        ['总动量 p = m₁v₁ + m₂v₂', p.toFixed(2), 'kg·m/s', 'good'],
+        ['总动能 E<sub>k</sub>', E.toFixed(2), 'J'],
+        ['动能损失（相对初态）', loss.toFixed(1), '%', loss > 30 ? 'bad' : 'good'],
+        ['碰撞次数', S.hit, '次']
+      ];
+    },
+
+    charts: [
+      {
+        title: '碰撞前后速度', tag: 'v — 状态',
+        note: '动量在任何碰撞里都守恒；动能只在 <b>e = 1</b> 的弹性碰撞中守恒。e = 0 时两球粘在一起，动能损失最大。',
+        draw(ctx, w, h, P, S){
+          const a = after(P);
+          const has = S.lastB !== null;
+          const b1 = has ? S.lastA.v1 : P.v1, b2 = has ? S.lastA.v2 : P.v2;
+          const c1 = has ? S.lastB.v1 : a.v1, c2 = has ? S.lastB.v2 : a.v2;
+          const vals = [b1, b2, c1, c2];
+          const mx = Math.max(1, Math.max.apply(null, vals.map(Math.abs)) * 1.25);
+          const pad = { l: 44, r: 12, t: 22, b: 30 };
+          const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+          const Y = (v) => pad.t + ih / 2 - (v / mx) * (ih / 2);
+          ctx.font = '9px "JetBrains Mono",monospace';
+          ctx.strokeStyle = 'rgba(255,255,255,.14)';
+          ctx.beginPath(); ctx.moveTo(pad.l, Y(0)); ctx.lineTo(w - pad.r, Y(0)); ctx.stroke();
+          ctx.fillStyle = 'rgba(139,156,170,.75)';
+          ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+          ctx.fillText(mx.toFixed(1), pad.l - 5, pad.t + 2);
+          ctx.fillText('0', pad.l - 5, Y(0));
+          ctx.fillText('-' + mx.toFixed(1), pad.l - 5, pad.t + ih - 2);
+          ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+          ctx.fillStyle = 'rgba(101,119,133,.9)';
+          ctx.fillText('v / (m·s⁻¹)', w - pad.r, 4);
+
+          const bw = iw / 8.4;
+          const cols = ['#f8a978', '#5eead4', '#f8a978', '#5eead4'];
+          const names = ['A 碰前', 'B 碰前', 'A 碰后', 'B 碰后'];
+          vals.forEach((v, i) => {
+            const cx = pad.l + iw * (i + 0.5) / 4;
+            const y0 = Y(0), y1 = Y(v);
+            ctx.fillStyle = cols[i];
+            ctx.globalAlpha = i < 2 ? 0.35 : 0.9;
+            ctx.fillRect(cx - bw / 2, Math.min(y0, y1), bw, Math.abs(y1 - y0));
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = 'rgba(220,234,242,.9)';
+            ctx.textAlign = 'center'; ctx.textBaseline = v >= 0 ? 'bottom' : 'top';
+            ctx.fillText(v.toFixed(2), cx, v >= 0 ? y1 - 3 : y1 + 3);
+            ctx.fillStyle = 'rgba(139,156,170,.8)';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+            ctx.fillText(names[i], cx, pad.t + ih + 8);
+          });
+
+          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+          ctx.fillStyle = 'rgba(101,119,133,.9)';
+          const ptxt = 'p = ' + (P.m1 * b1 + P.m2 * b2).toFixed(2) + ' → ' + (P.m1 * c1 + P.m2 * c2).toFixed(2) + ' kg·m/s';
+          ctx.fillText(ptxt, pad.l, 4);
+        }
+      }
+    ],
+
+    formula: 'p = m₁v₁ + m₂v₂ = 恒量 &nbsp;&nbsp; e = −(v₂′ − v₁′)/(v₂ − v₁) &nbsp;&nbsp; e = 1 弹性 · e = 0 完全非弹性',
+
+    notes: [
+      ['动量为什么守恒', '碰撞过程内力远大于外力，系统受到的外力冲量可以忽略，所以总动量在碰撞前后保持不变：m₁v₁ + m₂v₂ = m₁v₁′ + m₂v₂′。这是比牛顿定律更普遍的守恒律。'],
+      ['动能不一定守恒', '动量是矢量、按质量线性分配，动能是标量、跟速度的平方有关。除了完全弹性碰撞（e = 1），碰撞中总有一部分动能转成热和声——汽车碰撞后的变形就是这部分能量干的。'],
+      ['恢复系数 e', 'e 描述碰撞后两球分离速度与接近速度的比值：e = 1 完全弹性、e = 0 完全非弹性（碰后同速）。把 e 从 1 拖到 0，能看到动能损失从 0% 一路升到最大。'],
+      ['动手试试', '设 m₁ = m₂、v₂ = 0、e = 1，碰后 A 停下、B 以 A 的速度前进——台球里「正碰传速」就是这个特例；把 e 调到 0，两球会粘在一起慢慢走。']
+    ]
+  });
+})();
+
+/* ================= ⑨ 匀速圆周运动 ================= */
+(function(){
+  const H = 1.25;                 /* 轨道高度 */
+  defExp({
+    id: 'circular',
+    name: '圆周运动',
+    tag: '向心力 · 角速度',
+    cam: { pos: [3.6, 3.1, 4.9], target: [0, 1.0, 0], min: 1.8, max: 18 },
+    hint: '改半径和角速度，看向心力怎么变',
+    hint2: '黄=速度 红=向心力 青=轨道',
+    params: [
+      { k: 'r', label: '半径 r', min: 0.5, max: 2.0, step: 0.05, val: 1.2, unit: 'm' },
+      { k: 'om', label: '角速度 ω', min: 0.6, max: 5, step: 0.05, val: 2, unit: 'rad/s' },
+      { k: 'm', label: '小球质量 m', min: 0.2, max: 2, step: 0.05, val: 0.6, unit: 'kg' }
+    ],
+
+    init(P, S, grp, host){
+      const grid = new THREE.GridHelper(14, 14, 0x2b3f4b, 0x172530);
+      grid.material.transparent = true; grid.material.opacity = 0.3;
+      grp.add(grid);
+
+      /* 中心立柱 */
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.05, 0.06, H, 16),
+        new THREE.MeshPhysicalMaterial({ color: 0x546e7e, roughness: 0.5, metalness: 0.35 })
+      );
+      pole.position.y = H / 2;
+      grp.add(pole);
+
+      S.ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.06, 0.1, 28),
+        new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+      );
+      S.ring.rotation.x = -Math.PI / 2;
+      S.ring.position.y = H;
+      grp.add(S.ring);
+
+      /* 轨道虚线圆 */
+      S.circle = new THREE.Line(
+        new THREE.BufferGeometry(),
+        new THREE.LineDashedMaterial({ color: 0x5eead4, dashSize: 0.07, gapSize: 0.06, transparent: true, opacity: 0.4 })
+      );
+      grp.add(S.circle);
+      S.circleR = -1;
+
+      /* 绳 */
+      S.rope = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.012, 0.012, 1, 8),
+        new THREE.MeshBasicMaterial({ color: 0xcfe6f0, transparent: true, opacity: 0.8 })
+      );
+      grp.add(S.rope);
+
+      S.ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.15, 28, 20),
+        new THREE.MeshStandardMaterial({ color: 0xf8a978, emissive: 0xa8481a, emissiveIntensity: 0.5, roughness: 0.35, metalness: 0.1 })
+      );
+      grp.add(S.ball);
+
+      S.aV = vecArrow(0xffd166, 0.032);
+      S.aF = vecArrow(0xff7b72, 0.032);
+      grp.add(S.aV); grp.add(S.aF);
+
+      S.labV = label(host, 'g', 'v');
+      S.labF = label(host, 'r', 'F');
+      S.labT = label(host, 'c', '');
+    },
+
+    reset(P, S){
+      S.th = 0; S.t = 0; S.turns = 0; S.lastT = 0;
+      S.circleR = -1;
+    },
+
+    step(dt, P, S){
+      S.th += P.om * dt;
+      S.t += dt;
+      if (S.th > Math.PI * 2){
+        S.th -= Math.PI * 2;
+        S.turns++;
+        S.lastT = 2 * Math.PI / P.om;
+      }
+    },
+
+    draw(P, S){
+      if (S.circleR !== P.r){
+        const pts = [];
+        for (let i = 0; i <= 96; i++){
+          const a = i / 96 * Math.PI * 2;
+          pts.push(new THREE.Vector3(Math.cos(a) * P.r, H, Math.sin(a) * P.r));
+        }
+        const g = new THREE.BufferGeometry().setFromPoints(pts);
+        S.circle.geometry.dispose();
+        S.circle.geometry = g;
+        S.circle.computeLineDistances();
+        S.circleR = P.r;
+      }
+
+      const x = Math.cos(S.th) * P.r, z = Math.sin(S.th) * P.r;
+      S.ball.position.set(x, H, z);
+      S.circle.position.y = 0;
+
+      /* 绳 */
+      const from = new THREE.Vector3(0, H, 0), to = new THREE.Vector3(x, H, z);
+      S.rope.position.copy(from.clone().add(to).multiplyScalar(0.5));
+      S.rope.scale.y = P.r;
+      S.rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+
+      /* 速度（切向）与向心力（指向圆心） */
+      const v = P.om * P.r;
+      const F = P.m * P.om * P.om * P.r;
+      const tan = new THREE.Vector3(-Math.sin(S.th), 0, Math.cos(S.th));
+      const cen = new THREE.Vector3(-x, 0, -z).normalize();
+      S.aV.position.copy(S.ball.position);
+      S.aV.aim(tan);
+      S.aV.setLen(clamp(v * 0.34, 0.4, 1.6));
+      S.aF.position.copy(S.ball.position);
+      S.aF.aim(cen);
+      S.aF.setLen(clamp(F * 0.3, 0.4, 1.6));
+
+      S.labV.textContent = 'v = ' + v.toFixed(2) + ' m/s';
+      place(S.labV, x + tan.x * 0.42, H + 0.14, z + tan.z * 0.42, true);
+      S.labF.textContent = 'F = ' + F.toFixed(2) + ' N';
+      place(S.labF, x + cen.x * (P.r * 0.52), H - 0.2, z + cen.z * (P.r * 0.52), true);
+      S.labT.textContent = 'T = ' + (2 * Math.PI / P.om).toFixed(2) + ' s';
+      place(S.labT, 0, H + 1.15, 0, true);
+    },
+
+    read(P, S){
+      const v = P.om * P.r;
+      const a = P.om * P.om * P.r;
+      const F = P.m * a;
+      return [
+        ['线速度 v = ωr', v.toFixed(2), 'm/s', 'warn'],
+        ['向心加速度 a = ω²r', a.toFixed(2), 'm/s²'],
+        ['向心力 F = mω²r', F.toFixed(2), 'N', 'bad'],
+        ['周期 T = 2π/ω', (2 * Math.PI / P.om).toFixed(2), 's', 'good'],
+        ['转速 n = 1/T', (P.om / (2 * Math.PI)).toFixed(2), 'r/s'],
+        ['已转圈数', S.turns, '圈'],
+        ['累计时间 t', S.t.toFixed(1), 's']
+      ];
+    },
+
+    charts: [
+      {
+        title: '向心力—半径', tag: 'F — r',
+        note: '角速度固定时，F = mω²r 与半径成正比：转得越开的物体需要的向心力越大，所以甩绳时手要更用力。',
+        draw(ctx, w, h, P, S){
+          const k = P.m * P.om * P.om;
+          plot(ctx, w, h, {
+            x0: 0, x1: 2, y0: 0, y1: k * 2 * 1.1 + 0.1,
+            xl: 'r / m →', yl: 'F / N',
+            series: [{ pts: [[0, 0], [2, k * 2]], color: '#ff7b72', w: 2, glow: true, fill: 'rgba(255,123,114,.12)' }],
+            dots: [{ x: P.r, y: k * P.r, color: '#f8a978', r: 5, halo: true }]
+          });
+        }
+      },
+      {
+        title: '向心力—角速度', tag: 'F — ω',
+        note: '半径固定时 F = mr·ω²，是一条开口向上的抛物线：角速度翻倍，向心力要涨到 4 倍。',
+        draw(ctx, w, h, P, S){
+          const k = P.m * P.r;
+          const pts = [];
+          for (let i = 0; i <= 50; i++){
+            const om = i * 0.1;
+            pts.push([om, k * om * om]);
+          }
+          plot(ctx, w, h, {
+            x0: 0, x1: 5, y0: 0, y1: k * 25 * 1.08 + 0.1,
+            xl: 'ω / (rad·s⁻¹) →', yl: 'F / N',
+            series: [{ pts: pts, color: '#5eead4', w: 2, glow: true, fill: 'rgba(94,234,212,.12)' }],
+            dots: [{ x: P.om, y: k * P.om * P.om, color: '#f8a978', r: 5, halo: true }]
+          });
+        }
+      }
+    ],
+
+    formula: 'v = ωr &nbsp;&nbsp; a = ω²r = v²/r &nbsp;&nbsp; F = mω²r = mv²/r &nbsp;&nbsp; T = 2π/ω',
+
+    notes: [
+      ['匀速圆周运动不匀速', '速度大小不变，但方向时刻在变，所以速度一直在变，运动状态不恒定——它是有加速度的运动，而且加速度始终指向圆心。'],
+      ['向心力的三个等价写法', 'F = mω²r = mv²/r = m·4π²r/T²。同一个力，用角速度、线速度或周期表达：给的是 ω 就用第一个，给的是 v 就用第二个。'],
+      ['向心力不是新的力', '向心力是按效果命名的，它必须由某个具体的力提供：绳子的拉力、轨道的支持力、摩擦力、万有引力。受力分析时千万别在“重力、支持力”之外再画一个“向心力”。'],
+      ['动手试试', '保持 r = 1.2 不变，把 ω 从 2 拖到 4，看向心力读数是不是变成 4 倍；再把半径减半，体会“半径越小、同样转速下向心力越小”。']
+    ]
+  });
+})();
+
+/* ____EXPS_END____ */
+
+/* ============================================================
+   四、启动
+   ============================================================ */
+(function start(){
+  // 实验选择条
+  const bar = $('expbar');
+  EXPS.forEach((e) => {
+    const b = document.createElement('button');
+    b.className = 'expbtn';
+    b.dataset.id = e.id;
+    b.innerHTML = '<b>' + e.name + '</b><s>' + e.tag + '</s>';
+    b.addEventListener('click', () => setExp(e.id));
+    bar.appendChild(b);
+  });
+  bootExps();
+  resize();
+  document.title = '3D 物理实验室 · ' + EXPS.length + ' 个可交互模型';
+  const sub = $('subTitle');
+  if (sub) sub.textContent = EXPS.length + ' 个可交互模型 · 力学、运动学、能量与守恒';
+  const idx = $('idxBody');
+  if (idx){
+    EXPS.forEach((e, i) => {
+      const b = document.createElement('button');
+      b.dataset.id = e.id;
+      b.innerHTML = '<i>' + String(i + 1).padStart(2, '0') + '</i><b>' + e.name + '</b><s>' + e.tag + '</s><em>' + (e.idxF || e.formula || '') + '</em>';
+      b.addEventListener('click', () => {
+        setExp(e.id);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      idx.appendChild(b);
+    });
+    const it = $('idxTag');
+    if (it) it.textContent = EXPS.length + ' MODELS';
+  }
+  setExp(EXPS[0].id);
+  requestAnimationFrame(loop);
+  if (renderer){
+    const hh = $('loadhint');
+    if (hh) hh.style.display = 'none';
+  }
+})();
+</script>
+
+<script>
+setTimeout(function(){
+  if (!window.__threeReady && !window.__fail3D){
+    var h = document.getElementById('loadhint');
+    if (h) h.innerHTML = '3D 引擎未能加载<br><span style="font-size:11px;opacity:.7">请检查网络后刷新；数值与曲线仍可正常使用</span>';
+  }
+}, 8000);
+</script>
+</body>
+</html>
